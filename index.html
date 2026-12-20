@@ -698,7 +698,6 @@ function loopEntry(it){
   const sx=it.x-dist;if(sx>W/Z+260||sx<-PXS/Z-260)return;
   ctx.save();ctx.translate(0,-(it.b||0));ctx.lineCap='round';
   ctx.beginPath();for(let i=0;i<=6;i++){const f=i/48*2*Math.PI;ctx[i?'lineTo':'moveTo'](sx+it.R*Math.sin(f)+it.D*f/(2*Math.PI),G-it.R*(1-Math.cos(f)))}
-  ctx.strokeStyle='#1a0838';ctx.lineWidth=9;ctx.stroke();
   ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.stroke();noGlow();
   ctx.restore();
 }
@@ -797,7 +796,13 @@ function drawItems(){
       for(let i=0;i<24;i++){const f=i/24*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);ctx.beginPath();ctx.moveTo(cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f));ctx.lineTo(cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f));ctx.stroke()}
       ctx.restore();
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
-      ctx.beginPath();pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.stroke();noGlow();
+      let pen=false;ctx.beginPath();
+      pts.forEach((q,i)=>{
+        const hid=i>=40&&pts.slice(0,8).some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<7);
+        if(hid){pen=false;return}
+        ctx[pen?'lineTo':'moveTo'](q[0],q[1]);pen=true;
+      });
+      ctx.stroke();noGlow();
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.beginPath();ctx.moveTo(sx-it.R-90,G);ctx.lineTo(sx,G);ctx.moveTo(sx+it.D,G);ctx.lineTo(sx+it.D+it.R+90,G);ctx.stroke();noGlow();
       chip(it.used?'BOOSTED':'BOOST LOOP',sx+it.D/2,G-2*it.R-22,'#38d9f5');
     }else if(it.k==='chasm'){
