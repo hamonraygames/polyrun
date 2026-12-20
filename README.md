@@ -44,10 +44,27 @@ Before every gate there are one or two orb stations. Each station has a high orb
 
 A chip above your shape shows the next gate and how far away it is. A ring around you is green if your current shape fits, red if it doesn't.
 
+## Shooting
+
+Every tap jumps and fires one small copy of your shape in each direction, so a triangle fires 3 and an octagon fires 8. Shots bend a little toward nearby enemies. Square and octagon shots hit harder, heptagon shots home, octagon shots explode.
+
 ## Enemies
 
-- **Dot** (built): a small circle that rolls at you. Hexagon or bigger plows through it, anyone can stomp it by landing on it, and otherwise it bites one side off you. A triangle that gets bitten dies.
-- Planned: Slider, Smoother, Mimic, Gate Eater, Spinner, Pickup Thief, Ellipse, Fractal, Mirror, and the bosses (the Circle, the Flattener, the Infinite Gon, the Point).
+- **Dot**, **Drone** (flies, 2 hits), **Brute** (6 hits, bites 2 sides).
+- **Jetpack**: hovers ahead, flashes "!", then dives at you.
+- **Diver**: drops from the sky.
+- **Chaser**: runs up from behind, with a warning on the left edge.
+- **Scissors**: fly in, lock on, then dive at where you will be. Jump or shoot.
+- **Hordes**: every so often a banner announces a mixed wave.
+- **Boss, the Smoother**: a huge circle that charges and spits minions, with an arena of flat ground. Drops three power-ups.
+- Hexagon or bigger plows through small enemies, and anyone can stomp them. A bite costs sides, and a triangle dies.
+- Planned: Slider, Mimic, Gate Eater, Spinner, Pickup Thief, Ellipse, Fractal, Mirror, and more bosses.
+
+## Hazards and tricks
+
+- **Meteor showers**: a red ring on the ground shows where one lands. Jump the blast.
+- **Bounce pads** fling you high into an arc of coins.
+- **Berserk**: kills fill a meter. When it is full you go huge and fire nonstop for 7s.
 
 ## Power-ups
 
@@ -59,6 +76,9 @@ A chip above your shape shows the next gate and how far away it is. A ring aroun
 | Slow-mo | The world slows down so you can plan. 3.6s |
 | Rocket | You fly over everything, even chasms. 4s |
 | Shield | Absorbs one deadly hit. |
+| Rapid fire, Multi-shot, Pierce | Faster, doubled, or piercing shots. 7s |
+| Ricochet, Blast, Homing | Shots bounce off the ground, explode, or seek enemies. 8s |
+| Nuke | Kills every enemy nearby. |
 
 ## Terrain, momentum and loops
 
@@ -68,7 +88,7 @@ A chip above your shape shows the next gate and how far away it is. A ring aroun
 
 ## Sound
 
-Procedural WebAudio, no asset files. The music adds layers as your combo rises and speeds up with the run. Pickups climb a scale, wrong picks muffle the music, and power-ups push the music to a higher layer.
+Procedural WebAudio, no asset files. The music runs in 8-bar sections: a groove, a build with snare rolls and a riser, then two drops with a rolling bass, chord stabs and a detuned lead riff. The kick ducks everything else. The key changes every 32 bars, and it gets faster with the run. Combo and power-ups add layers. Kills play a rising scale.
 
 ## Fairness
 
