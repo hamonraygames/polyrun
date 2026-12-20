@@ -90,6 +90,12 @@ Every tap jumps and fires one small copy of your shape in each direction, so a t
 
 Procedural WebAudio, no asset files. The music runs in 8-bar sections: a groove, a build with snare rolls and a riser, then two drops with a rolling bass, chord stabs and a detuned lead riff. The kick ducks everything else. The key changes every 32 bars, and it gets faster with the run. Combo and power-ups add layers. Kills play a rising scale.
 
+The groove also has a frenzy meter. Kills, jumps, shots, gates and loops fill it, and it drains slowly. As it fills the music adds layers: shaker, claps, congas, an off-beat chord skank, a tresillo cowbell, a fast arpeggio, and finally double kicks with whoops and crashes. Stop playing and it strips back down.
+
+## Difficulty
+
+Nothing ever stops ramping. Speed keeps rising past the first minute, gaps between obstacles shrink, waves grow, calm zones and loops get rarer, and later gates come with enemies on them. Running alone earns almost no score; kills, gates, loops and coins are what pay.
+
 ## Fairness
 
 The game must always have a way to win:

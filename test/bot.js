@@ -33,7 +33,7 @@ function bot(seed,maxF){
 const res=[];
 function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let fails=0;
-for(let r=SEED0;r<SEED1;r++){Math.random=mul(r*7919+13);const x=bot(r,60*90);if(x.cause){fails++;res.push('seed '+r+' '+JSON.stringify(x))}}
+for(let r=SEED0;r<SEED1;r++){Math.random=mul(r*7919+13);const x=bot(r,60*150);if(x.cause){fails++;res.push('seed '+r+' '+JSON.stringify(x))}}
 res.push('seeds '+SEED0+'-'+SEED1+' fails '+fails);
 return res.join('\n');
 })()

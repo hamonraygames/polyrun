@@ -42,7 +42,8 @@ const R=n=>14+n*2.8;
 const geom=n=>{const al=Math.PI/n,r=R(n);return{al,r,a:r*Math.cos(al),s:2*r*Math.sin(al)}};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[rnd(0,a.length-1)];
-const baseSpeed=t=>250+Math.min(t*3.5,170);
+const baseSpeed=t=>250+Math.min(t*3.5,120)+Math.min(Math.max(t-34,0)*.6,150);
+const heat=t=>Math.min(t/150,1.6);
 const near=(v,n)=>v.reduce((b,x)=>Math.abs(x-n)<Math.abs(b-n)?x:b);
 const gap=(v,n)=>Math.abs(near(v,n)-n);
 
@@ -69,7 +70,7 @@ function reset(){
   banner=null;flash=0;shots=[];rings=[];kills=0;killT=0;zc=0;lastBoss=0;ber=0;
   p.h=rollH();items=[];gates=[];parts=[];msgs=[];
   tn=[{x:-3000,y:0},{x:500,y:0}];lvl=0;cam=0;
-  dist=0;time=0;score=0;streak=0;genX=800;newBest=false;cause='';shake=0;stId=0;speed=250;
+  fz=0;dist=0;time=0;score=0;streak=0;genX=800;newBest=false;cause='';shake=0;stId=0;speed=250;
   state='play';segment('spike');
   if(AC){filt.frequency.cancelScheduledValues(0);filt.frequency.value=18000;nextT=AC.currentTime+.05;sstep=0}
 }
@@ -96,8 +97,8 @@ function groundAt(px){
 function plateau(x0,x1,y){tn.push({x:x0-150,y},{x:x1+50,y})}
 function segment(forced,fp){
   const t=time,sp=baseSpeed(t);
-  let ty=forced||(t<15?pick(t>5?['spike','wall','slot','dots','dots','zone']:['spike','wall','slot','zone']):t<40?pick(['spike','wall','slot','tower','chasm','dots','dots','drones','divers','chasers','scissors','loop','zone','zone']):pick(['wall','slot','tower','chasm','spike','dots','drones','jets','scissors','scissors','divers','chasers','brute','loop','zone','zone']));
-  if(!forced&&ty!=='zone'&&++zc>=2)ty='zone';
+  let ty=forced||(t<15?pick(t>5?['spike','wall','slot','dots','dots','zone']:['spike','wall','slot','zone']):t<40?pick(['spike','wall','slot','tower','chasm','dots','dots','drones','divers','chasers','scissors','loop','zone','zone']):pick(['wall','slot','tower','chasm','spike','dots','drones','jets','scissors','scissors','divers','chasers','brute','loop','zone']));
+  if(!forced&&ty!=='zone'&&++zc>=(t<40?2:t<90?3:4))ty='zone';
   if(!forced&&t>35&&t-lastBoss>60){ty='boss';lastBoss=t}
   else if(!forced&&ty==='zone'&&t>14&&Math.random()<.35)ty=pick(t>25?['horde','meteors','pads']:['horde','pads']);
   if(ty==='zone'){zc=0;
@@ -123,14 +124,14 @@ function segment(forced,fp){
     }
     genX=x0+w+sp*.8;return;
   }
-  if(WAVE[ty]){items.push({k:'wave',kind:WAVE[ty][0],n:WAVE[ty][1](),x:genX,b:0});genX+=sp*.9;return}
+  if(WAVE[ty]){items.push({k:'wave',kind:WAVE[ty][0],n:Math.min(WAVE[ty][1]()+Math.floor(t/40),6),x:genX,b:0});genX+=sp*Math.max(.45,.9-t/260);return}
   const newL=forced?0:clamp(lvl+rnd(-45,45),0,TMAX),hill=forced?0:sp*rnd(25,80)/100;
   if(hill>230)tn.push({x:genX+(hill-150)*.5,y:rnd(0,TMAX)});
   genX+=hill;
   const x0=genX,i0=items.length;
   if(!forced&&t>8&&Math.random()<.3){items.push({k:'power',x:genX,y:64,type:pick(PKEYS)});genX+=sp*.7}
   if(ty==='spike'){
-    const n=rnd(1,t>40?4:2);
+    const n=rnd(1,t>90?6:t>40?4:2);
     for(let i=0;i<n;i++)items.push({k:'spike',x:genX+i*34,w:30});
     genX+=n*34;
   }else if(ty==='loop'){
@@ -153,8 +154,9 @@ function segment(forced,fp){
     genX+=g.w;
   }
   for(let i=i0;i<items.length;i++){const it=items[i];it.b=newL;if(it.k==='pick'||it.k==='power')it.y+=newL}
+  if(!forced&&(ty==='wall'||ty==='slot'||ty==='tower'||ty==='chasm')&&Math.random()<heat(t)*.3)items.push({k:'wave',kind:pick(t>60?['drone','jet','scissor']:['dot','drone']),n:rnd(1,2),x:x0,b:0});
   plateau(x0,genX,newL);lvl=newL;
-  genX+=sp*.9;
+  genX+=sp*Math.max(.45,.9-t/260);
 }
 
 function press(){
@@ -278,7 +280,7 @@ function update(dt){
   else if(!p.loop)p.vm+=(1-p.vm)*dt*(inZ?.1:.4);
   p.vm=clamp(p.vm,.6,1.8);
   speed=baseSpeed(time)*sh.spd*p.vm;
-  const dx=speed*dt*(p.loop?p.loop.D/(2*Math.PI*p.loop.R):1);dist+=dx;score+=speed*dt*.03;
+  const dx=speed*dt*(p.loop?p.loop.D/(2*Math.PI*p.loop.R):1);dist+=dx;score+=speed*dt*.004;
   const pw=dist+PX;
   p.u+=dx/g.s;let wrap=false;
   if(p.u>=1){p.u-=Math.floor(p.u);wrap=true}
@@ -502,7 +504,10 @@ function wobble(f,f2,t,d,rate,type,vol){
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);g.connect(master);o.start(t);l.start(t);o.stop(t+d+.03);l.stop(t+d+.03);
 }
+let fz=0;
+const FZ={foedie:.12,jump:.05,dj:.06,shoot:.025,good:.08,gate:.1,loopout:.15,crush:.1,coin:.02,pad:.1};
 function S(name,a){
+  fz=Math.min(1.2,fz+(FZ[name]||0));
   if(!AC)return;const t=AC.currentTime;
   if(name==='jump'){tone(260,t,.18,'sine',.25,640)}
   else if(name==='dj'){tone(520,t,.2,'triangle',.25,1250);tone(780,t+.04,.15,'sine',.12,1500)}
@@ -578,7 +583,16 @@ function schedule(){
     if(b8===7&&s===0&&sec===1){tone(180,t,dur*16,'sawtooth',.06,2400);noise(t,dur*16,.08,3000)}
     if(bar===3&&s>=12&&!build&&s%2===0){tone(260-s*8,t,.1,'triangle',.25,110)}
     if(b8===0&&s===0&&sec>=2){noise(t,1.2,.35,1500);tone(70,t,.8,'sine',.7,30);OUT=null}
+    const fr=fz+Math.min(time/400,.2);
     OUT=null;
+    if(fr>.12)noise(t,.025,.015+.02*(s%2),9500);
+    if(fr>.2&&(s===4||s===12))noise(t,.09,.25,2500);
+    if(fr>.3){const ci=[3,6,11,14].indexOf(s);if(ci>=0)tone([300,230,270,200][ci],t,.11,'sine',.26,150)}
+    if(fr>.45&&s%4===2){OUT=bus;tri.forEach(x=>tone(hz(r+x+12),t,dur*.8,'square',.035));OUT=null}
+    if(fr>.6&&[0,3,6,8,11,14].includes(s)){tone(587,t,.09,'square',.06);tone(845,t,.09,'square',.04)}
+    if(fr>.75){OUT=bus;tone(hz(r+36+tri[s%3]+((s>>2)&1)*12),t,dur*.6,'sawtooth',.04);OUT=null}
+    if(fr>.9){if(s%4===2)kick(t,.5);if(s===0&&b8%2===0)tone(260,t,dur*8,'sawtooth',.05,1900);if(s===0&&b8===0)noise(t,1.4,.3,6000)}
+    fz=Math.max(0,fz-dur*.09);
     nextT+=dur;sstep++;
   }
 }
