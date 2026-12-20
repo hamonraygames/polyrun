@@ -14,7 +14,7 @@ You are a polygon, and the last sharp things alive are running. They run because
 - **The Smoothers, the Circle and the rest** (planned) are its bigger forms. The Circle boss can't be hit head-on, because it has no corners to hit. You lure it into spikes and gate edges instead.
 - **The gates** are the old defenses. Each one only lets a certain kind of shape through. Passing one proves the world still has edges.
 
-The backdrop tells the same story: mountains of sharp triangles, ruined polygons half buried in the ground (some already rounded into domes by the Smoothing), and the pale Circle hanging in the sky, watching.
+The backdrop tells the same story: mountains of sharp triangles, ruined polygons half buried in the ground (some already rounded into domes by the Smoothing), and a huge pale octagon for a sun, the last great shape with corners, still burning.
 
 The run never ends. The goal is to keep your corners, keep the combo, and go further than the Smoothing.
 
