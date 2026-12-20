@@ -54,7 +54,7 @@ function T(x){
 }
 const slopeAt=x=>(T(x+4)-T(x-4))/8;
 function reset(){
-  p={n:3,u:0,h:0,vy:0,air:false,dj:false,held:false,buf:0,gy:0,sq:0,pop:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0};
+  p={n:3,u:0,h:0,vy:0,air:false,dj:false,held:false,buf:0,gy:0,sq:0,pop:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0,ps:0};
   banner=null;flash=0;
   p.h=rollH();items=[];gates=[];parts=[];msgs=[];
   tn=[{x:-3000,y:0},{x:500,y:0}];lvl=0;cam=0;
@@ -83,9 +83,19 @@ function groundAt(px){
 }
 
 function plateau(x0,x1,y){tn.push({x:x0-150,y},{x:x1+50,y})}
-function segment(forced){
+function segment(forced,fp){
   const t=time,sp=baseSpeed(t);
-  const ty=forced||(t<15?pick(t>6?['spike','wall','slot','dots']:['spike','wall','slot']):t<40?pick(['spike','wall','slot','tower','chasm','dots','loop']):pick(['wall','slot','tower','chasm','spike','wall','dots','loop']));
+  const ty=forced||(t<15?pick(t>6?['spike','wall','slot','dots','zone']:['spike','wall','slot','zone']):t<40?pick(['spike','wall','slot','tower','chasm','dots','loop','zone','zone']):pick(['wall','slot','tower','chasm','spike','wall','dots','loop','zone','zone']));
+  if(ty==='zone'){
+    const nl=clamp(lvl+rnd(-30,30),0,TMAX),pat=fp||pick(['drop','bowl','rollers']);
+    const x0=genX,PT_={drop:[[300,150],[80,150],[480,0],[260,0],[320,nl]],bowl:[[250,150],[80,150],[420,0],[120,0],[100,110],[50,110],[420,nl]],rollers:[[260,100],[260,10],[280,130],[280,10],[320,nl]]}[pat];
+    let x=x0;tn.push({x,y:lvl});
+    for(const[dx,y]of PT_){x+=dx;tn.push({x,y})}
+    x+=420;tn.push({x,y:nl});
+    if(pat==='drop')items.push({k:'loop',x:x0+900,R:100,D:80,w:80,b:0});
+    items.push({k:'zone',x:x0,w:x-420-x0,b:0});
+    genX=x+sp*.4;lvl=nl;return;
+  }
   if(ty==='dots'){items.push({k:'dotspawn',x:genX,n:rnd(1,3),b:0});genX+=sp*.9;return}
   const newL=forced?0:clamp(lvl+rnd(-45,45),0,TMAX),hill=forced?0:sp*rnd(25,80)/100;
   if(hill>230)tn.push({x:genX+(hill-150)*.5,y:rnd(0,TMAX)});
@@ -168,9 +178,10 @@ function update(dt){
   time+=dt;
   const g=geom(p.n),sh=SH[p.n];
   const pw0=dist+PX,sl=slopeAt(pw0);
-  if(!p.air&&!p.flying&&!p.loop)p.vm+=(-sl*3.2-(p.vm-1)*(Math.abs(sl)<.03?6:1.2))*dt;
-  else if(!p.loop)p.vm+=(1-p.vm)*dt*.4;
-  p.vm=clamp(p.vm,.72,1.4);
+  const inZ=items.some(o=>o.k==='zone'&&pw0>o.x&&pw0<o.x+o.w);
+  if(!p.air&&!p.flying&&!p.loop)p.vm+=(-clamp(sl,-.7,.7)*3.2-(p.vm-1)*(inZ?.35:Math.abs(sl)<.03?6:1.2))*dt;
+  else if(!p.loop)p.vm+=(1-p.vm)*dt*(inZ?.1:.4);
+  p.vm=clamp(p.vm,.6,1.8);
   speed=baseSpeed(time)*sh.spd*p.vm;
   const dx=speed*dt*(p.loop?p.loop.D/(2*Math.PI*p.loop.R):1);dist+=dx;score+=speed*dt*.03;
   const pw=dist+PX;
@@ -211,7 +222,11 @@ function update(dt){
     if(p.h<-90)die('Fell into the chasm');
   }else{
     if(gy<p.gy-8){p.air=true;p.vy=0}
-    else{p.gy=gy;p.h=gy+rollH();if(wrap){S('step',p.n);p.sq=.5;parts.push({x:PX+g.s/2,y:G-gy,vx:-speed*.3,vy:-30,life:.3,col:'#ffffff55',sz:3})}}
+    else{
+      const s2=slopeAt(pw);
+      if(p.vm>1.05&&p.ps>.1&&(p.ps-s2)*speed/dt>1500){p.air=true;p.vy=clamp(speed*p.ps*1.2,300,900);p.dj=false;S('jump');say('AIR!',PX,G-p.h-60,'#38d9f5')}
+      p.ps=s2;
+      p.gy=gy;p.h=gy+rollH();if(wrap){S('step',p.n);p.sq=.5;parts.push({x:PX+g.s/2,y:G-gy,vx:-speed*.3,vy:-30,life:.3,col:'#ffffff55',sz:3})}}
   }
 
   cam+=(T(pw)*.75-cam)*Math.min(1,dt*3);
@@ -280,7 +295,7 @@ function update(dt){
   gates=gates.filter(x=>!x.passed||x.x+x.w>dist-200);
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const BLOCK=['spike','wall','slot','tower','chasm','pick','power','loop'];
+const BLOCK=['spike','wall','slot','tower','chasm','pick','power','loop','zone'];
 function laneClear(x0){
   const pw=dist+PX,meet=pw+(x0-pw)/(speed+90)*speed,a=meet-200,b=meet+420;
   return!items.some(o=>!o.dead&&(o.k==='dot'||(BLOCK.includes(o.k)&&o.x<b&&o.x+(o.w||0)>a)));
@@ -401,7 +416,8 @@ function chip(s,x,y,col){
   ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();text(s,x,y+1,12,col);
 }
 
-const Z=.88,PXS=125,GYS=382,GOOD='#4ade80',BAD='#f87171';
+let Z=.88;const PXS=125,GYS=382,GOOD='#4ade80',BAD='#f87171';
+const BZ=.88;
 function worldTx(){ctx.translate(PXS,GYS+cam*Z);ctx.scale(Z,Z);ctx.translate(-PX,-G)}
 const nextGate=()=>gates.find(x=>!x.passed);
 const gcol=(g,def)=>g&&g===nextGate()?(g.v.includes(p.n)?GOOD:BAD):def;
@@ -510,7 +526,7 @@ function drawItems(){
       ctx.strokeStyle='#111';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx-6,y-6);ctx.lineTo(sx-1,y-4);ctx.moveTo(sx+6,y-6);ctx.lineTo(sx+1,y-4);ctx.stroke();
       continue;
     }
-    if(it.k==='dotspawn')continue;
+    if(it.k==='dotspawn'||it.k==='zone')continue;
     ctx.save();ctx.translate(0,-it.b);
     const col=(def)=>gcol(it.g,def);
     if(it.k==='spike'){
@@ -656,11 +672,12 @@ function drawHUD(){
 function veil(){ctx.fillStyle='rgba(13,6,32,.78)';ctx.fillRect(0,0,W,H)}
 
 function draw(){
+  Z+=(BZ-clamp((p.vm-1)*.14,0,.12)-Z)*.08;
   ctx.save();
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   if(state==='title'){drawTitle();ctx.restore();return}
   drawBG(dist);
-  if(state==='play'&&speed>330){
+  if(state==='play'&&(speed>330||p.vm>1.3)){
     ctx.strokeStyle='#ffffff22';ctx.lineWidth=2;
     for(let i=0;i<8;i++){const y=60+((i*97+now*.2)%250),x=(i*211-now*.9)%W;const xx=(x+W)%W;ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx+40,y);ctx.stroke()}
   }
