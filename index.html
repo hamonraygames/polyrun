@@ -667,7 +667,9 @@ function drawGround(){
     ctx.fillStyle=vg;ctx.fillRect(x,y-4,it.w,900);
   }
   ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
-  ctx.beginPath();pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.stroke();noGlow();
+  const lg=items.filter(o=>o.k==='loop'&&!o.dead);let up=true;ctx.beginPath();
+  for(const q of pts){if(lg.some(l=>q[0]>l.x-dist+3&&q[0]<l.x-dist+l.D-3)){up=true;continue}ctx[up?'moveTo':'lineTo'](q[0],q[1]);up=false}
+  ctx.stroke();noGlow();
   for(const it of items)if(it.k==='chasm'){
     const x=it.x-dist,y=G-it.b;
     ctx.fillStyle='#000';ctx.fillRect(x,y-6,it.w,10);
@@ -788,6 +790,10 @@ function drawItems(){
       ctx.restore();
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
       ctx.beginPath();pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.stroke();noGlow();
+      ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.beginPath();ctx.moveTo(sx-it.R-90,G);ctx.lineTo(sx,G);ctx.moveTo(sx+it.D,G);ctx.lineTo(sx+it.D+it.R+90,G);ctx.stroke();noGlow();
+      ctx.beginPath();for(let i=0;i<=4;i++)ctx[i?"lineTo":"moveTo"](pts[i][0],pts[i][1]);
+      ctx.strokeStyle='#1a0838';ctx.lineWidth=10;ctx.stroke();
+      ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.stroke();noGlow();
       chip(it.used?'BOOSTED':'BOOST LOOP',sx+it.D/2,G-2*it.R-22,'#38d9f5');
     }else if(it.k==='chasm'){
       chip('LONG JUMP',sx+it.w/2,G+40,col('#9d6bff'));
