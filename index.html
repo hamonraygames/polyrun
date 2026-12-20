@@ -34,8 +34,8 @@ PT.blast={icon:'💥',lab:'BLAST SHOTS',col:'#ff6b35',dur:8};
 PT.seek={icon:'🧲',lab:'HOMING',col:'#c084fc',dur:8};
 PT.nuke={icon:'☢️',lab:'NUKE',col:'#facc15',dur:0};
 const PKEYS=Object.keys(PT);
-const FOES={dot:{hp:1,r:9,v:90,bite:1,col:'#ff9f1c',pts:30},drone:{hp:2,r:13,v:120,bite:1,col:'#a78bfa',pts:60},brute:{hp:6,r:22,v:60,bite:2,col:'#ef4444',pts:150},jet:{hp:2,r:13,v:0,bite:1,col:'#22d3ee',pts:90},chaser:{hp:2,r:12,v:0,bite:1,col:'#f43f5e',pts:80},diver:{hp:2,r:12,v:110,bite:1,col:'#facc15',pts:70}};
-const WAVE={dots:['dot',()=>rnd(1,3)],drones:['drone',()=>rnd(2,4)],brute:['brute',()=>1],jets:['jet',()=>rnd(1,2)],chasers:['chaser',()=>1],divers:['diver',()=>rnd(1,2)]};
+const FOES={dot:{hp:1,r:9,v:90,bite:1,col:'#ff9f1c',pts:30},drone:{hp:2,r:13,v:120,bite:1,col:'#a78bfa',pts:60},brute:{hp:6,r:22,v:60,bite:2,col:'#ef4444',pts:150},jet:{hp:2,r:13,v:0,bite:1,col:'#22d3ee',pts:90},chaser:{hp:2,r:12,v:0,bite:1,col:'#f43f5e',pts:80},diver:{hp:2,r:12,v:110,bite:1,col:'#facc15',pts:70},scissor:{hp:1,r:13,v:0,bite:1,col:'#e2e8f0',pts:60}};
+const WAVE={dots:['dot',()=>rnd(1,3)],drones:['drone',()=>rnd(2,4)],brute:['brute',()=>1],jets:['jet',()=>rnd(1,2)],chasers:['chaser',()=>1],divers:['diver',()=>rnd(1,2)],scissors:['scissor',()=>rnd(1,3)]};
 const WEAP={3:{n:'BOLT',cd:.2},4:{n:'CANNON',cd:.55},5:{n:'SPREAD',cd:.45},6:{n:'RING',cd:.7},7:{n:'SEEKER',cd:.55},8:{n:'ROCKET',cd:.8}};
 const DROPS=['rapid','multi','pierce','bounce','blast','seek','nuke','shield','mega','rapid','multi'];
 const R=n=>14+n*2.8;
@@ -96,7 +96,7 @@ function groundAt(px){
 function plateau(x0,x1,y){tn.push({x:x0-150,y},{x:x1+50,y})}
 function segment(forced,fp){
   const t=time,sp=baseSpeed(t);
-  let ty=forced||(t<15?pick(t>5?['spike','wall','slot','dots','dots','zone']:['spike','wall','slot','zone']):t<40?pick(['spike','wall','slot','tower','chasm','dots','dots','drones','divers','chasers','loop','zone','zone']):pick(['wall','slot','tower','chasm','spike','dots','drones','jets','jets','divers','chasers','brute','loop','zone','zone']));
+  let ty=forced||(t<15?pick(t>5?['spike','wall','slot','dots','dots','zone']:['spike','wall','slot','zone']):t<40?pick(['spike','wall','slot','tower','chasm','dots','dots','drones','divers','chasers','scissors','loop','zone','zone']):pick(['wall','slot','tower','chasm','spike','dots','drones','jets','scissors','scissors','divers','chasers','brute','loop','zone','zone']));
   if(!forced&&ty!=='zone'&&++zc>=2)ty='zone';
   if(ty==='zone'){zc=0;
     const nl=clamp(lvl+rnd(-30,30),0,TMAX),pat=fp||pick(['drop','bowl','rollers']);
@@ -183,7 +183,7 @@ function activate(type){
 function foeY(it){
   const dg=T(it.x);
   if(it.k==='drone')return dg+95+Math.sin(time*2.2+(it.s||0))*28;
-  if(it.k==='jet'){if(it.yy==null)it.yy=dg+170;return it.yy}
+  if(it.k==='jet'||it.k==='scissor'){if(it.yy==null)it.yy=dg+(it.k==='jet'?170:200);return it.yy}
   if(it.k==='diver')return dg+FOES.diver.r+(it.dy==null?500:it.dy);
   return dg+FOES[it.k].r;
 }
@@ -218,11 +218,15 @@ function nuke(){
 }
 function stepShots(dt){
   for(const s of shots){
-    if(s.home){
-      const t=nearestFoe(s.x-40,900);
-      if(t){const want=Math.atan2(foeY(t)-s.y,t.x-s.x),cur=Math.atan2(s.vy,s.vx),sp=Math.hypot(s.vx,s.vy);
-        let d=want-cur;d=Math.atan2(Math.sin(d),Math.cos(d));const na=cur+clamp(d,-4*dt,4*dt);s.vx=Math.cos(na)*sp;s.vy=Math.sin(na)*sp}
+    const rvx=s.vx-speed,cur=Math.atan2(s.vy,rvx),sp=Math.hypot(rvx,s.vy),cone=s.home?3.2:.7;
+    let t=null,bd=cone;
+    for(const o of items){
+      if(o.dead||!FOES[o.k])continue;
+      const dx=o.x-s.x,dy=foeY(o)-s.y;if(dx*dx+dy*dy>640000)continue;
+      let d=Math.atan2(dy,dx)-cur;d=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)));
+      if(d<bd){bd=d;t=o}
     }
+    if(t){let d=Math.atan2(foeY(t)-s.y,t.x-s.x)-cur;d=Math.atan2(Math.sin(d),Math.cos(d));const na=cur+clamp(d,-4*dt,4*dt);s.vx=Math.cos(na)*sp+speed;s.vy=Math.sin(na)*sp}
     s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;s.rot+=dt*9;
     if(s.y<T(s.x)){if(s.bn&&s.vy<0){s.y=T(s.x)+1;s.vy=-s.vy;S('hit2')}else s.life=0}
     for(const o of items){
@@ -331,6 +335,12 @@ function update(dt){
       if(it.k==='jet'){
         if(it.tm<2.4){it.x+=(pw+240+Math.sin(it.tm*2)*40-it.x)*Math.min(1,dt*2);it.yy+=(T(it.x)+150+Math.sin(it.tm*3)*35-it.yy)*Math.min(1,dt*3)}
         else{it.x+=(speed-460)*dt;it.yy+=(p.h-it.yy)*Math.min(1,dt*3)}
+      }
+      else if(it.k==='scissor'){
+        if(!it.lk){
+          it.x+=(pw+360-it.x)*Math.min(1,dt*2.5);it.yy+=(T(it.x)+190+Math.sin(it.tm*4)*25-it.yy)*Math.min(1,dt*3);
+          if(it.tm>1.4){it.lk=1;it.vx=(pw+speed*.65-it.x)/.65;it.vy=(p.h-it.yy)/.65;S('hit2')}
+        }else{it.x+=it.vx*dt;it.yy+=it.vy*dt;if(it.yy<T(it.x)+F.r-2){it.dead=true;burst(it.x-dist,G-T(it.x),F.col,10)}}
       }
       else if(it.k==='chaser')it.x+=speed*1.5*dt;
       else if(it.k==='diver'){it.x-=F.v*dt;it.dy=Math.max(0,(it.dy==null?500:it.dy)-300*dt)}
@@ -604,6 +614,16 @@ function drawItems(){
       ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(T_.icon,0,8);
       ctx.restore();chip(T_.lab,sx,y-30,T_.col);continue;
     }
+    if(it.k==='scissor'){
+      const y=G-foeY(it),F=FOES.scissor,fl=it.tm>1&&!it.lk&&now%200<100;
+      ctx.save();ctx.translate(sx,y);ctx.rotate(it.lk?Math.atan2(-it.vy,it.vx-0)+Math.PI/2*0:it.tm*5);
+      const o=.35+.3*Math.sin(it.tm*(it.lk?40:8));
+      glow(fl?'#ff4d6d':'#e2e8f0',12);ctx.strokeStyle=fl?'#ff4d6d':'#e2e8f0';ctx.lineWidth=3.5;ctx.lineCap='round';
+      for(const d of[-1,1]){ctx.save();ctx.rotate(d*o);ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(18,0);ctx.stroke();ctx.beginPath();ctx.arc(-9,0,4.5,0,7);ctx.stroke();ctx.restore()}
+      noGlow();ctx.restore();
+      if(!it.lk&&it.tm>1){ctx.fillStyle='#ff4d6d';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.fillText('!',sx,y-F.r-12)}
+      continue;
+    }
     if(FOES[it.k]){
       const F=FOES[it.k],y=G-foeY(it),k=F.r/9;
       ctx.save();ctx.translate(sx,y);
@@ -701,7 +721,7 @@ function drawPlayer(){
   }
   if(p.inv>0&&Math.floor(p.inv*14)%2)return;
   ctx.save();ctx.translate(x,y);
-  if(p.loop)ctx.rotate(p.phi);
+  if(p.loop)ctx.rotate(-p.phi);
   else if(!p.air&&!p.flying)ctx.rotate(-Math.atan(slopeAt(dist+PX)));
   if(p.flying){ctx.fillStyle='#ff7b54';glow('#ff7b54',20);ctx.beginPath();ctx.moveTo(-10,g.r*.6);ctx.lineTo(0,g.r*.6+22+Math.random()*14);ctx.lineTo(10,g.r*.6);ctx.fill();noGlow()}
   const sq=p.sq*.18,pop=1+p.pop*.35,mg=p.mega>0?1.35+.05*Math.sin(now/90):1;
