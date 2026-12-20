@@ -302,7 +302,6 @@ function update(dt){
       p.loop=null;p.vm=1.35;p.air=false;p.vy=0;p.gy=T(dist+PX);p.h=p.gy+rollH();
       streak++;S('loopout');score+=150*mult();say('BOOST +'+150*mult(),PX,G-p.h-60,'#38d9f5');flash=.5;
     }else{p.h=L.b+L.R-(L.R-rollH())*Math.cos(p.phi);p.air=false;p.vy=0;p.gy=L.b}
-    if(Math.random()<.8)parts.push({x:PX+(L.R-rollH())*Math.sin(p.phi),y:G-p.h,vx:-60,vy:0,life:.35,col:'hsl('+(now/4%360|0)+',90%,60%)',sz:4});
   }
   else if(p.flying){}
   else if(p.air){
@@ -668,7 +667,7 @@ function drawGround(){
   }
   ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
   const lg=items.filter(o=>o.k==='loop'&&!o.dead);let up=true;ctx.beginPath();
-  for(const q of pts){if(lg.some(l=>q[0]>l.x-dist+3&&q[0]<l.x-dist+l.D/2+Math.sqrt((l.R+70)**2-l.R**2)-3)){up=true;continue}ctx[up?'moveTo':'lineTo'](q[0],q[1]);up=false}
+  for(const q of pts){if(lg.some(l=>q[0]>l.x-dist+3&&q[0]<loopEdge(l,l.x-dist)-3)){up=true;continue}ctx[up?'moveTo':'lineTo'](q[0],q[1]);up=false}
   ctx.stroke();noGlow();
   for(const it of items)if(it.k==='chasm'){
     const x=it.x-dist,y=G-it.b;
@@ -694,6 +693,7 @@ function orb(sx,y,it){
   if(hint&&time<25)chip('FITS',sx,y-30,GOOD);
 }
 
+function loopEdge(it,sx){return sx+it.D*Math.acos(it.R/(it.R+70))/(2*Math.PI)+Math.sqrt((it.R+70)**2-it.R**2)}
 function drawLoopBand(it,sx,clipX,clipY){
   const out=[],pts=[];
   for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);pts.push([cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f)]);out.push([cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f)])}
@@ -808,12 +808,12 @@ function drawItems(){
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
       let pen=false;ctx.beginPath();
       pts.forEach((q,i)=>{
-        const hid=i>=40&&pts.slice(0,12).some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<7);
+        const hid=i>=40&&pts.slice(0,12).some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<4.5);
         if(hid){pen=false;return}
         ctx[pen?'lineTo':'moveTo'](q[0],q[1]);pen=true;
       });
       ctx.stroke();noGlow();
-      ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.beginPath();ctx.moveTo(sx-it.R-90,G);ctx.lineTo(sx,G);const ex=sx+it.D/2+Math.sqrt((it.R+70)**2-it.R**2);ctx.moveTo(ex,G);ctx.lineTo(ex+it.R+90,G);ctx.stroke();noGlow();
+      ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.beginPath();ctx.moveTo(sx-it.R-90,G);ctx.lineTo(sx,G);const ex=loopEdge(it,sx);ctx.moveTo(ex,G);ctx.lineTo(ex+it.R+90,G);ctx.stroke();noGlow();
       chip(it.used?'BOOSTED':'BOOST LOOP',sx+it.D/2,G-2*it.R-22,'#38d9f5');
     }else if(it.k==='chasm'){
       chip('LONG JUMP',sx+it.w/2,G+40,col('#9d6bff'));
