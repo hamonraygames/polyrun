@@ -29,12 +29,15 @@ const PT={
 PT.rapid={icon:'🔥',lab:'RAPID FIRE',col:'#ff9f1c',dur:7};
 PT.multi={icon:'🔱',lab:'MULTI-SHOT',col:'#f472b6',dur:7};
 PT.pierce={icon:'🎯',lab:'PIERCE',col:'#a3e635',dur:7};
+PT.bounce={icon:'🏀',lab:'RICOCHET',col:'#38d9f5',dur:8};
+PT.blast={icon:'💥',lab:'BLAST SHOTS',col:'#ff6b35',dur:8};
+PT.seek={icon:'🧲',lab:'HOMING',col:'#c084fc',dur:8};
 PT.nuke={icon:'☢️',lab:'NUKE',col:'#facc15',dur:0};
 const PKEYS=Object.keys(PT);
 const FOES={dot:{hp:1,r:9,v:90,bite:1,col:'#ff9f1c',pts:30},drone:{hp:2,r:13,v:120,bite:1,col:'#a78bfa',pts:60},brute:{hp:6,r:22,v:60,bite:2,col:'#ef4444',pts:150}};
 const WAVE={dots:['dot',()=>rnd(1,3)],drones:['drone',()=>rnd(2,4)],brute:['brute',()=>1]};
 const WEAP={3:{n:'BOLT',cd:.2},4:{n:'CANNON',cd:.55},5:{n:'SPREAD',cd:.45},6:{n:'RING',cd:.7},7:{n:'SEEKER',cd:.55},8:{n:'ROCKET',cd:.8}};
-const DROPS=['rapid','multi','pierce','nuke','shield','mega','rapid','multi'];
+const DROPS=['rapid','multi','pierce','bounce','blast','seek','nuke','shield','mega','rapid','multi'];
 const R=n=>14+n*2.8;
 const geom=n=>{const al=Math.PI/n,r=R(n);return{al,r,a:r*Math.cos(al),s:2*r*Math.sin(al)}};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -62,7 +65,7 @@ function T(x){
 }
 const slopeAt=x=>(T(x+4)-T(x-4))/8;
 function reset(){
-  p={n:3,u:0,h:0,vy:0,air:false,dj:false,held:false,buf:0,gy:0,sq:0,pop:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0,ps:0,rapid:0,multi:0,pierce:0,fcd:0};
+  p={n:3,u:0,h:0,vy:0,air:false,dj:false,held:false,buf:0,gy:0,sq:0,pop:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0,ps:0,rapid:0,multi:0,pierce:0,bounce:0,blast:0,seek:0,fcd:0};
   banner=null;flash=0;shots=[];rings=[];kills=0;killT=0;
   p.h=rollH();items=[];gates=[];parts=[];msgs=[];
   tn=[{x:-3000,y:0},{x:500,y:0}];lvl=0;cam=0;
@@ -160,7 +163,7 @@ function collect(it){
   score+=10*mult();
 }
 
-const anyPower=()=>p.mega>0||p.ghost>0||p.mag>0||p.slow>0||p.flying||p.shield||p.rapid>0||p.multi>0||p.pierce>0;
+const anyPower=()=>p.mega>0||p.ghost>0||p.mag>0||p.slow>0||p.flying||p.shield||p.rapid>0||p.multi>0||p.pierce>0||p.bounce>0||p.blast>0||p.seek>0;
 function guard(){
   if(!p.shield)return false;
   p.shield=false;p.inv=1.5;S('shieldbreak');shake=8;burst(PX,G-p.h,'#4cc9f0',24);say('SHIELD!',PX,G-p.h-50,'#4cc9f0');return true;
@@ -171,7 +174,7 @@ function activate(type){
   if(type==='mega')p.mega=T.dur;else if(type==='ghost')p.ghost=T.dur;else if(type==='magnet')p.mag=T.dur;
   else if(type==='slow'){p.slow=T.dur;if(AC)sweepFilter(2500,T.dur/.6)}
   else if(type==='rocket'){p.flying=true;p.rocket=T.dur}
-  else if(type==='rapid'||type==='multi'||type==='pierce')p[type]=T.dur;
+  else if(type==='rapid'||type==='multi'||type==='pierce'||type==='bounce'||type==='blast'||type==='seek')p[type]=T.dur;
   else if(type==='nuke')nuke();
   else p.shield=true;
   S('power');banner={t:T.lab+'!',col:T.col,life:1.3};flash=1;shake=Math.max(shake,6);
@@ -198,7 +201,7 @@ function fire(){
   const n=p.n,k=p.multi>0?2:1,pr=p.pierce>0?99:0,x0=dist+PX+rollOx(),y0=p.h;
   for(let i=0;i<n*k;i++){
     const a=i*2*Math.PI/(n*k);
-    shots.push({x:x0,y:y0,vx:Math.cos(a)*720,vy:Math.sin(a)*720,dmg:n===4||n===8?2:1,r:6,pr,life:.9,col:SH[n].col,hit:[],home:n===7,splash:n===8?70:0});
+    shots.push({x:x0,y:y0,vx:Math.cos(a)*720,vy:Math.sin(a)*720,dmg:n===4||n===8?2:1,r:6,pr,life:p.bounce>0?1.5:.9,col:SH[n].col,hit:[],n,bn:p.bounce>0,home:n===7||p.seek>0,splash:n===8||p.blast>0?70:0});
   }
   p.fcd=.2/(p.rapid>0?2.2:1);S('shoot',n);
 }
@@ -215,7 +218,7 @@ function stepShots(dt){
         let d=want-cur;d=Math.atan2(Math.sin(d),Math.cos(d));const na=cur+clamp(d,-4*dt,4*dt);s.vx=Math.cos(na)*sp;s.vy=Math.sin(na)*sp}
     }
     s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
-    if(s.y<T(s.x))s.life=0;
+    if(s.y<T(s.x)){if(s.bn&&s.vy<0){s.y=T(s.x)+1;s.vy=-s.vy;S('hit2')}else s.life=0}
     for(const o of items){
       if(s.life<=0)break;
       if(o.dead||!FOES[o.k]||s.hit.includes(o.fid))continue;
@@ -247,7 +250,7 @@ function update(dt){
   if(p.u>=1){p.u-=Math.floor(p.u);wrap=true}
   p.buf=Math.max(0,p.buf-dt);p.pop=Math.max(0,p.pop-dt*4);p.inv=Math.max(0,p.inv-dt);p.sq=Math.max(0,p.sq-dt*5);
 
-  for(const k of['mega','ghost','mag','slow','rapid','multi','pierce']){if(p[k]>0){p[k]-=dt;if(p[k]<=0){p[k]=0;S('powerend')}}}
+  for(const k of['mega','ghost','mag','slow','rapid','multi','pierce','bounce','blast','seek']){if(p[k]>0){p[k]-=dt;if(p[k]<=0){p[k]=0;S('powerend')}}}
   if(p.flying){
     p.rocket-=dt;
     if(p.rocket<=0){
@@ -633,6 +636,16 @@ function drawItems(){
       for(const d of[16,38,60]){ctx.beginPath();for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,r2=it.R+d;ctx[i?'lineTo':'moveTo'](sx+it.D*f/(2*Math.PI)+r2*Math.sin(f),G-it.R+r2*Math.cos(f))}ctx.stroke()}
       for(let i=0;i<24;i++){const f=i/24*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);ctx.beginPath();ctx.moveTo(cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f));ctx.lineTo(cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f));ctx.stroke()}
       ctx.restore();
+      const mx=sx+it.D/2,my=G-it.R,hg=ctx.createRadialGradient(mx,my,it.R*.2,mx,my,it.R);hg.addColorStop(0,'#38d9f500');hg.addColorStop(1,'#38d9f533');
+      ctx.fillStyle=hg;ctx.beginPath();ctx.arc(mx,my,it.R,0,7);ctx.fill();
+      ctx.beginPath();out.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.strokeStyle='#ff4d9d';ctx.lineWidth=3;glow('#ff4d9d',16);ctx.stroke();noGlow();
+      for(let i=0;i<14;i++){
+        const f=((i/14+now/2400)%1)*2*Math.PI,r2=it.R+26,qx=sx+it.D*f/(2*Math.PI)+r2*Math.sin(f),qy=G-it.R+r2*Math.cos(f),ang=Math.atan2(-it.R*Math.sin(f),it.R*Math.cos(f)+it.D/(2*Math.PI));
+        ctx.save();ctx.translate(qx,qy);ctx.rotate(ang);ctx.globalAlpha=.5+.5*Math.sin(f*2-now/200);glow('#38d9f5',10);ctx.fillStyle='#7ff3ff';
+        ctx.beginPath();ctx.moveTo(-9,-8);ctx.lineTo(3,0);ctx.lineTo(-9,8);ctx.lineTo(-4,0);ctx.fill();noGlow();ctx.restore();
+      }
+      for(let i=0;i<12;i++){const f=i/12*2*Math.PI,r2=it.R+70,qx=sx+it.D*f/(2*Math.PI)+r2*Math.sin(f),qy=G-it.R+r2*Math.cos(f);ctx.globalAlpha=.6+.4*Math.sin(now/150+i);ctx.fillStyle='#ffd166';glow('#ffd166',10);ctx.beginPath();ctx.arc(qx,qy,3.5,0,7);ctx.fill();noGlow()}
+      ctx.globalAlpha=1;
       for(const[wd,c]of[[8,'#38d9f5'],[3,'#ffffff']]){
         ctx.strokeStyle=c;ctx.lineWidth=wd;ctx.lineCap='round';if(wd===8)glow('#38d9f5',14);
         ctx.beginPath();pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.stroke();noGlow();
@@ -739,7 +752,7 @@ function drawHUD(){
   text(sh.name.toUpperCase(),16,H-30,18,sh.col,'left');
   text(sh.tag,16,H-12,12,'#c9b8ff','left');
   text(muted?'M: sound off':'M: mute',W-16,H-12,12,'#8a7fb0','right');
-  const act=[['mega',p.mega],['ghost',p.ghost],['magnet',p.mag],['slow',p.slow],['rapid',p.rapid],['multi',p.multi],['pierce',p.pierce]].filter(a=>a[1]>0);
+  const act=[['mega',p.mega],['ghost',p.ghost],['magnet',p.mag],['slow',p.slow],['rapid',p.rapid],['multi',p.multi],['pierce',p.pierce],['bounce',p.bounce],['blast',p.blast],['seek',p.seek]].filter(a=>a[1]>0);
   if(p.flying)act.push(['rocket',p.rocket,'rocket']);
   act.forEach(([ty,v],i)=>{const T=PT[ty],y=88+i*20,full=T.dur;
     text(T.icon+' '+T.lab,W-16,y+10,11,T.col,'right');
@@ -761,7 +774,7 @@ function draw(){
   }
   ctx.save();worldTx();drawGround();drawItems();
   for(const q of parts){ctx.fillStyle=q.col;ctx.globalAlpha=Math.max(0,q.life*2);ctx.fillRect(q.x,q.y,q.sz,q.sz);ctx.globalAlpha=1}
-  for(const s of shots){const sx=s.x-dist,sy=G-s.y;ctx.strokeStyle=s.col;ctx.lineWidth=s.r;ctx.lineCap='round';glow(s.col,12);ctx.beginPath();ctx.moveTo(sx-s.vx*.03,sy+s.vy*.03);ctx.lineTo(sx,sy);ctx.stroke();noGlow()}
+  for(const s of shots){const sx=s.x-dist,sy=G-s.y;glow(s.col,10);poly(sx,sy,s.r*1.5,s.n,now/90+s.x*.05);ctx.fillStyle=s.col;ctx.fill();noGlow();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
   for(const r of rings){const k=1-r.life/.3;ctx.globalAlpha=1-k;ctx.strokeStyle=r.col;ctx.lineWidth=6;glow(r.col,14);ctx.beginPath();ctx.arc(r.x-dist,G-r.y,10+k*140,0,7);ctx.stroke();noGlow();ctx.globalAlpha=1}
   drawPlayer();
   for(const m of msgs){ctx.globalAlpha=Math.min(1,m.life*2);glow(m.col,8);text(m.t,m.x+30,m.y,20,m.col);noGlow();ctx.globalAlpha=1}
@@ -814,6 +827,6 @@ addEventListener('pointerdown',e=>{e.preventDefault();press()});
 addEventListener('pointerup',release);
 addEventListener('pointercancel',release);
 items=[];gates=[];parts=[];msgs=[];dist=0;score=0;streak=0;speed=250;shake=0;
-p={n:3,u:0,h:0,air:false,sq:0,pop:0,gy:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0,ps:0,rapid:0,multi:0,pierce:0,fcd:0};
+p={n:3,u:0,h:0,air:false,sq:0,pop:0,gy:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0,ps:0,rapid:0,multi:0,pierce:0,bounce:0,blast:0,seek:0,fcd:0};
 requestAnimationFrame(loop);
 </script></body></html>
