@@ -1,7 +1,91 @@
 # Polyrun
 
-Roll as a polygon, reshape with pickups, plan ahead for each gate.
-
-Play: https://hamonraygames.github.io/polyrun/
+Roll. Reshape. Plan ahead. Play: https://hamonraygames.github.io/polyrun/
 
 Tap / Space / W / Up to jump (hold for higher). M mutes.
+
+## Story: The Smoothing
+
+Once the world was made of corners. Then the Smoothing began: a creeping force that rounds off every edge it touches. A corner that gets smoothed away is gone for good. Soon there will be nothing left but one Perfect Circle, with no edges, no gates, no rules.
+
+You are a polygon, and the last sharp things alive are running. They run because a shape with corners can still go through the old gates, and a shape with none cannot. Every side you keep is a vote for a world with edges. Every side you lose is the Smoothing catching up.
+
+- **The Dots** are the Smoothing's scouts: small circles that bite a side off you.
+- **The Smoothers, the Circle and the rest** (planned) are its bigger forms. The Circle boss can't be hit head-on, because it has no corners to hit. You lure it into spikes and gate edges instead.
+- **The gates** are the old defenses. Each one only lets a certain kind of shape through. Passing one proves the world still has edges.
+
+The run never ends. The goal is to keep your corners, keep the combo, and go further than the Smoothing.
+
+## Shapes and what they do
+
+| Shape | Sides | Ability |
+|---|---|---|
+| Triangle | 3 | Fast. Fits slots. |
+| Square | 4 | Steady. Fits slots. |
+| Pentagon | 5 | Double jump. |
+| Hexagon | 6 | Smashes walls. |
+| Heptagon | 7 | Floaty long jump. Smashes walls. |
+| Octagon | 8 | Heavy. Crushes spikes. Smashes walls. |
+
+Shapes really roll: the body pivots on its lowest corner and tips over each edge, so a triangle lurches and an octagon rolls smoothly. There are no circles in the game, on purpose.
+
+## Gates
+
+| Gate | Needs |
+|---|---|
+| Wall | 6+ sides (smash it) |
+| Slot | 4 sides or fewer (squeeze under it) |
+| Tower | Pentagon or Heptagon (jump onto or over it) |
+| Chasm | Pentagon (double jump) or Heptagon (long jump) |
+
+Before every gate there are one or two orb stations. Each station has a high orb (jump for it) and a low orb (stay on the ground). Each orb shows the exact shape it turns you into. Exactly one orb in each station fits the next gate. In the first minute that orb is ringed in green.
+
+A chip above your shape shows the next gate and how far away it is. A ring around you is green if your current shape fits, red if it doesn't.
+
+## Enemies
+
+- **Dot** (built): a small circle that rolls at you. Hexagon or bigger plows through it, anyone can stomp it by landing on it, and otherwise it bites one side off you. A triangle that gets bitten dies.
+- Planned: Slider, Smoother, Mimic, Gate Eater, Spinner, Pickup Thief, Ellipse, Fractal, Mirror, and the bosses (the Circle, the Flattener, the Infinite Gon, the Point).
+
+## Power-ups
+
+| Power-up | Effect |
+|---|---|
+| Mega | You grow and everything shatters. 6s |
+| Ghost | You pass through everything except chasms. 6s |
+| Auto-pick | The game picks the fitting orb for you. 8s |
+| Slow-mo | The world slows down so you can plan. 3.6s |
+| Rocket | You fly over everything, even chasms. 4s |
+| Shield | Absorbs one deadly hit. |
+
+## Terrain, momentum and loops
+
+- The ground is rolling hills. The shape tilts on slopes.
+- Slopes carry momentum: speed builds going downhill and bleeds going uphill (about 0.72x to 1.4x), and settles back to normal on flat ground. Hills flatten around every gate and orb, so gates are always met at normal speed.
+- **Boost loops**: an optional full circle. Roll into the bottom of one and you loop the loop, invulnerable, and exit with a speed boost, extra score and combo. Jump over it if you don't want it.
+
+## Sound
+
+Procedural WebAudio, no asset files. The music adds layers as your combo rises and speeds up with the run. Pickups climb a scale, wrong picks muffle the music, and power-ups push the music to a higher layer.
+
+## Fairness
+
+The game must always have a way to win:
+- Every gate has an orb that fits it. No gate can be unwinnable through bad luck.
+- Station spacing leaves time to land and jump again between orbs.
+- Dots spawn only when no gate, spike, orb or power-up is in the zone where you'd meet them.
+- Gates and orbs sit on flat ground, so hills never change the jump windows.
+
+Checks (run with Node, no dependencies):
+
+```
+node test/run.js test/audit.js            # every gate has exactly one fitting orb per station
+node test/run.js test/speed-at-hazards.js # terrain sorted, speed is about 1.0x at every hazard
+node test/run.js test/bot.js 0 12         # a look-ahead bot plays seeds 0-11 for 90s each
+```
+
+A bot survived 90 seconds in 35 of 36 seeded runs (the one failure I looked at was the bot's own limits, not an unwinnable level). The tightest jump windows are about 0.2s, at towers and at the pentagon's chasm jump.
+
+## Credits
+
+Built by Hamonray Games.

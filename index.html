@@ -54,10 +54,10 @@ function T(x){
 }
 const slopeAt=x=>(T(x+4)-T(x-4))/8;
 function reset(){
-  p={n:3,u:0,h:0,vy:0,air:false,dj:false,held:false,buf:0,gy:0,sq:0,pop:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false};
+  p={n:3,u:0,h:0,vy:0,air:false,dj:false,held:false,buf:0,gy:0,sq:0,pop:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0};
   banner=null;flash=0;
   p.h=rollH();items=[];gates=[];parts=[];msgs=[];
-  tn=[{x:-3000,y:0},{x:700,y:0}];lvl=0;cam=0;
+  tn=[{x:-3000,y:0},{x:500,y:0}];lvl=0;cam=0;
   dist=0;time=0;score=0;streak=0;genX=800;newBest=false;cause='';shake=0;stId=0;speed=250;
   state='play';segment('spike');
   if(AC){filt.frequency.cancelScheduledValues(0);filt.frequency.value=18000;nextT=AC.currentTime+.05;sstep=0}
@@ -82,13 +82,13 @@ function groundAt(px){
   return g;
 }
 
-function plateau(x0,x1,y){tn.push({x:x0-50,y},{x:x1+50,y})}
+function plateau(x0,x1,y){tn.push({x:x0-150,y},{x:x1+50,y})}
 function segment(forced){
   const t=time,sp=baseSpeed(t);
-  const ty=forced||(t<15?pick(t>6?['spike','wall','slot','dots']:['spike','wall','slot']):t<40?pick(['spike','wall','slot','tower','chasm','dots']):pick(['wall','slot','tower','chasm','spike','wall','dots']));
+  const ty=forced||(t<15?pick(t>6?['spike','wall','slot','dots']:['spike','wall','slot']):t<40?pick(['spike','wall','slot','tower','chasm','dots','loop']):pick(['wall','slot','tower','chasm','spike','wall','dots','loop']));
   if(ty==='dots'){items.push({k:'dotspawn',x:genX,n:rnd(1,3),b:0});genX+=sp*.9;return}
   const newL=forced?0:clamp(lvl+rnd(-45,45),0,TMAX),hill=forced?0:sp*rnd(25,80)/100;
-  if(hill>150)tn.push({x:genX+hill*.5,y:rnd(0,TMAX)});
+  if(hill>230)tn.push({x:genX+(hill-150)*.5,y:rnd(0,TMAX)});
   genX+=hill;
   const x0=genX,i0=items.length;
   if(!forced&&t>8&&Math.random()<.3){items.push({k:'power',x:genX,y:64,type:pick(PKEYS)});genX+=sp*.7}
@@ -96,6 +96,8 @@ function segment(forced){
     const n=rnd(1,t>40?4:2);
     for(let i=0;i<n;i++)items.push({k:'spike',x:genX+i*34,w:30});
     genX+=n*34;
+  }else if(ty==='loop'){
+    items.push({k:'loop',x:genX,R:80,D:70,w:70});genX+=70;
   }else{
     const TY=TYPES[ty],g={ty,v:TY.v,lab:TY.lab,passed:false,x:0,w:0};
     const ns=Math.random()<.4?2:1,decoys=[3,4,5,6,7,8].filter(n=>!TY.v.includes(n));
@@ -115,7 +117,7 @@ function segment(forced){
   }
   for(let i=i0;i<items.length;i++){const it=items[i];it.b=newL;if(it.k==='pick'||it.k==='power')it.y+=newL}
   plateau(x0,genX,newL);lvl=newL;
-  genX+=sp*.7;
+  genX+=sp*.9;
 }
 
 function press(){
@@ -165,9 +167,12 @@ function hitDot(it){
 function update(dt){
   time+=dt;
   const g=geom(p.n),sh=SH[p.n];
-  const pw0=dist+PX;
-  speed=baseSpeed(time)*sh.spd*(p.air||p.flying?1:clamp(1-slopeAt(pw0)*.9,.78,1.25));
-  const dx=speed*dt;dist+=dx;score+=dx*.03;
+  const pw0=dist+PX,sl=slopeAt(pw0);
+  if(!p.air&&!p.flying&&!p.loop)p.vm+=(-sl*3.2-(p.vm-1)*(Math.abs(sl)<.03?6:1.2))*dt;
+  else if(!p.loop)p.vm+=(1-p.vm)*dt*.4;
+  p.vm=clamp(p.vm,.72,1.4);
+  speed=baseSpeed(time)*sh.spd*p.vm;
+  const dx=speed*dt*(p.loop?p.loop.D/(2*Math.PI*p.loop.R):1);dist+=dx;score+=speed*dt*.03;
   const pw=dist+PX;
   p.u+=dx/g.s;let wrap=false;
   if(p.u>=1){p.u-=Math.floor(p.u);wrap=true}
@@ -185,7 +190,15 @@ function update(dt){
   }
   if(anyPower()&&Math.random()<.7)parts.push({x:PX-6,y:G-p.h+(Math.random()-.5)*20,vx:-140,vy:-20,life:.4,col:'hsl('+(now/4%360|0)+',90%,60%)',sz:4});
   const gy=groundAt(pw);
-  if(p.flying){}
+  if(p.loop){
+    const L=p.loop;p.phi+=speed*dt/L.R;
+    if(p.phi>=2*Math.PI){
+      p.loop=null;p.vm=1.35;p.air=false;p.vy=0;p.gy=T(dist+PX);p.h=p.gy+rollH();
+      streak++;S('loopout');score+=150*mult();say('BOOST +'+150*mult(),PX,G-p.h-60,'#38d9f5');flash=.5;
+    }else{p.h=L.b+L.R*(1-Math.cos(p.phi));p.air=false;p.vy=0;p.gy=L.b}
+    if(Math.random()<.8)parts.push({x:PX+L.R*Math.sin(p.phi),y:G-p.h,vx:-60,vy:0,life:.35,col:'hsl('+(now/4%360|0)+',90%,60%)',sz:4});
+  }
+  else if(p.flying){}
   else if(p.air){
     if(!p.held&&p.vy>260)p.vy=260;
     p.vy-=2300*sh.gm*dt;p.h+=p.vy*dt;
@@ -203,7 +216,7 @@ function update(dt){
 
   cam+=(T(pw)*.75-cam)*Math.min(1,dt*3);
   const rho=g.a,cx=pw,cy=p.h,prho=Math.max(rho,22)+14;
-  const ghosted=p.ghost>0||p.flying,safe=ghosted||p.inv>0,en=p.mega>0?8:p.n;
+  const ghosted=p.ghost>0||p.flying||!!p.loop,safe=ghosted||p.inv>0,en=p.mega>0?8:p.n;
   if(p.mag>0){
     const st={};
     for(const o of items)if(o.k==='pick'&&!o.dead&&o.x-cx>-10&&o.x-cx<100)(st[o.st]=st[o.st]||[]).push(o);
@@ -216,6 +229,9 @@ function update(dt){
     const sx=it.x-dist;
     if(sx>W||sx+(it.w||0)<-100)continue;
     if(it.k==='pick'){if(Math.hypot(cx-it.x,cy-it.y)<prho)collect(it)}
+    else if(it.k==='loop'){
+      if(!it.used&&!p.loop&&!p.air&&!p.flying&&cx>=it.x&&cx<it.x+30){it.used=true;p.loop={R:it.R,D:it.D,b:it.b};p.phi=0;S('loopin');say('LOOP!',PX,G-p.h-60,'#38d9f5')}
+    }
     else if(it.k==='power'){if(Math.hypot(cx-it.x,cy-it.y)<rho+20){it.dead=true;activate(it.type)}}
     else if(it.k==='dotspawn'){
       if(it.x<pw+200)it.dead=true;
@@ -264,7 +280,7 @@ function update(dt){
   gates=gates.filter(x=>!x.passed||x.x+x.w>dist-200);
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const BLOCK=['spike','wall','slot','tower','chasm','pick','power'];
+const BLOCK=['spike','wall','slot','tower','chasm','pick','power','loop'];
 function laneClear(x0){
   const pw=dist+PX,meet=pw+(x0-pw)/(speed+90)*speed,a=meet-200,b=meet+420;
   return!items.some(o=>!o.dead&&(o.k==='dot'||(BLOCK.includes(o.k)&&o.x<b&&o.x+(o.w||0)>a)));
@@ -334,6 +350,8 @@ function S(name,a){
   else if(name==='power'){[0,4,7,12,16,19,24].forEach((s,i)=>{tone(hz(s+24),t+i*.045,.3,'sawtooth',.12);tone(hz(s+36),t+i*.045,.2,'sine',.1)});noise(t,.25,.2,5000)}
   else if(name==='powerend'){tone(900,t,.18,'triangle',.15,300)}
   else if(name==='shieldbreak'){noise(t,.25,.4,2500);tone(1200,t,.3,'triangle',.25,200)}
+  else if(name==='loopin'){tone(200,t,.5,'sawtooth',.2,900);tone(400,t,.5,'sine',.15,1400)}
+  else if(name==='loopout'){[0,4,7,12,16].forEach((s,i)=>tone(hz(s+24),t+i*.05,.25,'square',.12));noise(t,.2,.25,3000)}
   else if(name==='coin'){tone(1400,t,.1,'square',.1);tone(1900,t+.07,.14,'square',.1)}
   else if(name==='die'){
     tone(150,t,.12,'sine',.4,60);tone(330,t,.1,'square',.18,880);
@@ -504,6 +522,13 @@ function drawItems(){
       ctx.restore();
       glow(c,it.g===ng?16:8);ctx.strokeStyle=c;ctx.lineWidth=3;ctx.strokeRect(sx,-704,it.w,by+704);noGlow();
       chip('4 SIDES OR LESS',sx+it.w/2,by+22,c);
+    }else if(it.k==='loop'){
+      const pts=[];for(let i=0;i<=48;i++){const f=i/48*2*Math.PI;pts.push([sx+it.R*Math.sin(f)+it.D*f/(2*Math.PI),G-it.R*(1-Math.cos(f))])}
+      for(const[wd,c]of[[14,'#0d0620'],[8,'#38d9f5'],[3,'#ffffff']]){
+        ctx.strokeStyle=c;ctx.lineWidth=wd;ctx.lineCap='round';if(wd===8)glow('#38d9f5',16);
+        ctx.beginPath();pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.stroke();noGlow();
+      }
+      chip(it.used?'BOOSTED':'BOOST LOOP',sx+it.D/2,G-2*it.R-22,'#38d9f5');
     }else if(it.k==='chasm'){
       chip('LONG JUMP',sx+it.w/2,G+40,col('#9d6bff'));
     }
@@ -525,8 +550,8 @@ function drawFace(g){
 }
 function drawPlayer(){
   const g=geom(p.n),sh=SH[p.n];
-  const x=PX+rollOx(),y=G-p.h;
-  if(state==='play'){
+  const x=p.loop?PX+p.loop.R*Math.sin(p.phi):PX+rollOx(),y=G-p.h;
+  if(state==='play'&&!p.loop){
     const gg=groundAt(dist+PX),gs=gg>-Infinity?gg:p.gy;
     ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(x,G-gs+4,g.r*(1-Math.min(Math.max(p.h-gs,0),160)/300),5,0,0,7);ctx.fill();
   }
@@ -545,7 +570,8 @@ function drawPlayer(){
   }
   if(p.inv>0&&Math.floor(p.inv*14)%2)return;
   ctx.save();ctx.translate(x,y);
-  if(!p.air&&!p.flying)ctx.rotate(-Math.atan(slopeAt(dist+PX)));
+  if(p.loop)ctx.rotate(p.phi);
+  else if(!p.air&&!p.flying)ctx.rotate(-Math.atan(slopeAt(dist+PX)));
   if(p.flying){ctx.fillStyle='#ff7b54';glow('#ff7b54',20);ctx.beginPath();ctx.moveTo(-10,g.r*.6);ctx.lineTo(0,g.r*.6+22+Math.random()*14);ctx.lineTo(10,g.r*.6);ctx.fill();noGlow()}
   const sq=p.sq*.18,pop=1+p.pop*.35,mg=p.mega>0?1.35+.05*Math.sin(now/90):1;
   ctx.scale((1+sq)*pop*mg,(1-sq)*pop*mg);
@@ -675,6 +701,6 @@ addEventListener('pointerdown',e=>{e.preventDefault();press()});
 addEventListener('pointerup',release);
 addEventListener('pointercancel',release);
 items=[];gates=[];parts=[];msgs=[];dist=0;score=0;streak=0;speed=250;shake=0;
-p={n:3,u:0,h:0,air:false,sq:0,pop:0,gy:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false};
+p={n:3,u:0,h:0,air:false,sq:0,pop:0,gy:0,inv:0,mega:0,ghost:0,mag:0,slow:0,flying:false,rocket:0,shield:false,vm:1,loop:null,phi:0};
 requestAnimationFrame(loop);
 </script></body></html>
