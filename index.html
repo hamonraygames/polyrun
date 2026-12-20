@@ -705,10 +705,14 @@ function drawLoopBand(it,sx,clipX,clipY){
   for(let i=0;i<24;i++){const f=i/24*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);ctx.beginPath();ctx.moveTo(cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f));ctx.lineTo(cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f));ctx.stroke()}
   ctx.restore();ctx.restore();
 }
+function loopFront(it){
+  const sx=it.x-dist;if(sx>W/Z+260||sx<-PXS/Z-260)return;
+  ctx.save();ctx.translate(0,-(it.b||0));drawLoopBand(it,sx,sx+it.D/2,G-150);ctx.restore();
+}
 function loopEntry(it){
   const sx=it.x-dist;if(sx>W/Z+260||sx<-PXS/Z-260)return;
   ctx.save();ctx.translate(0,-(it.b||0));ctx.lineCap='round';
-  ctx.beginPath();for(let i=0;i<=10;i++){const f=i/48*2*Math.PI;ctx[i?'lineTo':'moveTo'](sx+it.R*Math.sin(f)+it.D*f/(2*Math.PI),G-it.R*(1-Math.cos(f)))}
+  ctx.beginPath();for(let i=0;i<=23;i++){const f=i/48*2*Math.PI;ctx[i?'lineTo':'moveTo'](sx+it.R*Math.sin(f)+it.D*f/(2*Math.PI),G-it.R*(1-Math.cos(f)))}
   ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.stroke();noGlow();
   ctx.restore();
 }
@@ -804,7 +808,7 @@ function drawItems(){
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
       let pen=false;ctx.beginPath();
       pts.forEach((q,i)=>{
-        const hid=i>=42;
+        const hid=i>=40&&pts.slice(0,12).some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<7);
         if(hid){pen=false;return}
         ctx[pen?'lineTo':'moveTo'](q[0],q[1]);pen=true;
       });
@@ -858,7 +862,6 @@ function drawPlayer(){
   const sq=p.sq*.18,pop=1+p.pop*.35,mg=p.mega>0?1.35+.05*Math.sin(now/90):1;
   ctx.scale((1+sq)*pop*mg,(1-sq)*pop*mg);
   if(p.ghost>0||p.flying)ctx.globalAlpha=p.flying?.9:.45+.15*Math.sin(now/80);
-  if(p.loop){const d=2*Math.PI-p.phi;ctx.globalAlpha*=d>.9?1:d>.7?(d-.7)/.2:d>.2?0:d>.05?(.2-d)/.15:1}
   poly(0,0,g.r,p.n,Math.PI/2-g.al+p.u*2*g.al);
   const fg=ctx.createLinearGradient(0,-g.r,0,g.r);fg.addColorStop(0,'#fff');fg.addColorStop(.25,sh.col);fg.addColorStop(1,sh.col);
   glow(sh.col,24);ctx.fillStyle=fg;ctx.fill();noGlow();
@@ -944,7 +947,7 @@ function draw(){
   const early=p.loop&&p.phi<3.5;
   if(early)for(const it of items)if(it.k==='loop'&&!it.dead)loopEntry(it);
   drawPlayer();
-  if(!early)for(const it of items)if(it.k==='loop'&&!it.dead)loopEntry(it);
+  if(!early)for(const it of items)if(it.k==='loop'&&!it.dead){loopFront(it);loopEntry(it)}
   for(const m of msgs){ctx.globalAlpha=Math.min(1,m.life*2);glow(m.col,8);text(m.t,m.x+30,m.y,20,m.col);noGlow();ctx.globalAlpha=1}
   ctx.restore();
   drawHUD();
