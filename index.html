@@ -305,7 +305,7 @@ function press(){
     burst(PX,G-p.gy,'#ffffffaa',5,3);
     S('jump');
   }else if(p.n>=5&&!p.dj){
-    p.dj=true;p.slam=false;p.vy=710;p.sq=-.65;
+    p.dj=true;p.slam=false;p.vy=710;p.bn=false;p.sq=-.65;
     spawnRing(dist+PX,p.h,sh.col,8,52,.24,3);
     burst(PX,G-p.h,sh.col,8,p.n);
     S('dj');
@@ -514,7 +514,7 @@ function update(dt){
       say('BOOST +'+150*mult(),PX,G-p.h-60,'#38d9f5');flash=.4;
     }else{p.h=L.b+L.R-(L.R-rollH())*Math.cos(p.phi);p.air=false;p.vy=0;p.gy=L.b}
   }else if(p.air){
-    if(!p.held&&p.vy>260)p.vy=260;
+    if(!p.held&&!p.bn&&p.vy>260)p.vy=260;
     if(p.slam)p.vy=Math.min(p.vy,-1300);
     p.vy-=2300*sh.gm*dt;p.h+=p.vy*dt;
     const tgt=gy+rollH();
@@ -539,7 +539,7 @@ function update(dt){
         kickCam(55,.01,0,0);
         spawnRing(pw,gy+4,'#ffffff55',6,32,.18,2);
       }
-      p.chain=0;S('land');
+      p.chain=0;p.bn=false;S('land');
       if(p.buf>0){p.buf=0;p.air=true;p.vy=sh.jv;p.sq=-.85;S('jump')}
     }
     if(p.h<-85)die('Fell into the pit');
@@ -670,13 +670,14 @@ function update(dt){
 
       const fy=foeY(it);
       if(it.x<dist-(it.k==='chaser'?600:it.k==='boss'?800:100)||(it.k==='chaser'&&it.x>pw+900))it.dead=true;
-      if(!ghosted&&Math.hypot(cx-it.x,cy-fy)<rho+F.r){
-        if(p.air&&p.vy<0&&cy>fy+F.r*.25){
+      const onTop=p.air&&p.vy<0&&cy>fy+F.r*.25&&Math.abs(cx-it.x)<rho+F.r+16&&cy-rho<fy+F.r+10;
+      if(!ghosted&&(onTop||Math.hypot(cx-it.x,cy-fy)<rho+F.r)){
+        if(onTop||p.air&&p.vy<0&&cy>fy+F.r*.25){
           if(it.ht<=0){
             const sl=p.slam;
             const dmg=it.k==='boss'?(sl?28:18):it.k==='brute'?(sl?6:3):it.hp;
             hurtFoe(it,dmg,true);
-            it.ht=.3;p.vy=sl?640:580;p.dj=false;p.slam=false;p.inv=Math.max(p.inv,.3);
+            it.ht=.3;p.vy=p.held||sl?900:640;p.bn=true;p.dj=false;p.slam=false;p.inv=Math.max(p.inv,.3);
             p.chain++;S('stomp',p.chain);
             score+=40*p.chain*mult();
             grow(2);
