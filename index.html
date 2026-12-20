@@ -694,6 +694,17 @@ function orb(sx,y,it){
   if(hint&&time<25)chip('FITS',sx,y-30,GOOD);
 }
 
+function drawLoopBand(it,sx,clipX,clipY){
+  const out=[],pts=[];
+  for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);pts.push([cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f)]);out.push([cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f)])}
+  const lg=ctx.createRadialGradient(sx+it.D/2,G-it.R,it.R,sx+it.D/2,G-it.R,it.R+70);lg.addColorStop(0,'#2b0d52');lg.addColorStop(1,'#0d0620');
+  ctx.save();ctx.beginPath();ctx.rect(clipX,clipY==null?-4000:clipY,1e10,4000+G);ctx.clip();
+  ctx.beginPath();out.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));for(let i=pts.length-1;i>=0;i--)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=lg;ctx.fill();
+  ctx.save();ctx.clip();ctx.strokeStyle='#ff4d9d44';ctx.lineWidth=1.2;
+  for(const d of[16,38,60]){ctx.beginPath();for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,r2=it.R+d;ctx[i?'lineTo':'moveTo'](sx+it.D*f/(2*Math.PI)+r2*Math.sin(f),G-it.R+r2*Math.cos(f))}ctx.stroke()}
+  for(let i=0;i<24;i++){const f=i/24*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);ctx.beginPath();ctx.moveTo(cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f));ctx.lineTo(cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f));ctx.stroke()}
+  ctx.restore();ctx.restore();
+}
 function loopEntry(it){
   const sx=it.x-dist;if(sx>W/Z+260||sx<-PXS/Z-260)return;
   ctx.save();ctx.translate(0,-(it.b||0));ctx.lineCap='round';
@@ -789,17 +800,11 @@ function drawItems(){
       chip('4 SIDES OR LESS',sx+it.w/2,by+22,c);
     }else if(it.k==='loop'){
       const pts=[],out=[];for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);pts.push([cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f)]);out.push([cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f)])}
-      const lg=ctx.createRadialGradient(sx+it.D/2,G-it.R,it.R,sx+it.D/2,G-it.R,it.R+70);lg.addColorStop(0,'#2b0d52');lg.addColorStop(1,'#0d0620');
-      ctx.save();ctx.beginPath();ctx.rect(sx-2000,-4000,it.D+4000,4000+G);ctx.clip();
-      ctx.beginPath();out.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));for(let i=pts.length-1;i>=0;i--)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=lg;ctx.fill();
-      ctx.save();ctx.clip();ctx.strokeStyle='#ff4d9d44';ctx.lineWidth=1.2;
-      for(const d of[16,38,60]){ctx.beginPath();for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,r2=it.R+d;ctx[i?'lineTo':'moveTo'](sx+it.D*f/(2*Math.PI)+r2*Math.sin(f),G-it.R+r2*Math.cos(f))}ctx.stroke()}
-      for(let i=0;i<24;i++){const f=i/24*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);ctx.beginPath();ctx.moveTo(cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f));ctx.lineTo(cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f));ctx.stroke()}
-      ctx.restore();ctx.restore();
+      drawLoopBand(it,sx,-1e9,null);
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
       let pen=false;ctx.beginPath();
       pts.forEach((q,i)=>{
-        const hid=i>=40&&pts.slice(0,8).some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<7);
+        const hid=i>=42;
         if(hid){pen=false;return}
         ctx[pen?'lineTo':'moveTo'](q[0],q[1]);pen=true;
       });
@@ -853,6 +858,7 @@ function drawPlayer(){
   const sq=p.sq*.18,pop=1+p.pop*.35,mg=p.mega>0?1.35+.05*Math.sin(now/90):1;
   ctx.scale((1+sq)*pop*mg,(1-sq)*pop*mg);
   if(p.ghost>0||p.flying)ctx.globalAlpha=p.flying?.9:.45+.15*Math.sin(now/80);
+  if(p.loop){const d=2*Math.PI-p.phi;ctx.globalAlpha*=d>.9?1:d>.7?(d-.7)/.2:d>.2?0:d>.05?(.2-d)/.15:1}
   poly(0,0,g.r,p.n,Math.PI/2-g.al+p.u*2*g.al);
   const fg=ctx.createLinearGradient(0,-g.r,0,g.r);fg.addColorStop(0,'#fff');fg.addColorStop(.25,sh.col);fg.addColorStop(1,sh.col);
   glow(sh.col,24);ctx.fillStyle=fg;ctx.fill();noGlow();
