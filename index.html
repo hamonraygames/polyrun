@@ -487,7 +487,7 @@ function trackTick(){
   if(a>ctlT){
     ctlT=a+.08;
     const fr=fz+Math.min((time||0)/400,.2),over=state==='over';
-    tf.gain.setTargetAtTime(on?.9:0,a,on?.25:.3);
+    tf.gain.setTargetAtTime(on||(over&&now-overAt<600)?.9:0,a,on?.25:.3);
     trk.playbackRate.setTargetAtTime(over?.3:1+Math.min(Math.max((speed||250)-250,0)/270,1)*.15,a,over?.3:.5);
     tlp.frequency.setTargetAtTime(a<muffT?500:Math.min(4500+fr*9000,16000),a,a<muffT?.02:.12);
   }
@@ -538,7 +538,7 @@ function S(name,a){
   fz=Math.min(1.2,fz+(FZ[name]||0));
   if(!AC)return;const t=AC.currentTime;
   if(name==='hit')muffT=t+.45;
-  if(name==='foedie'&&dwet){dwet.gain.setValueAtTime(.4,t);dwet.gain.linearRampToValueAtTime(0,t+.9)}
+  if(name==='foedie'&&dwet){dwet.gain.cancelScheduledValues(t);dwet.gain.setValueAtTime(.4,t);dwet.gain.linearRampToValueAtTime(0,t+.9)}
   if(name==='jump'){tone(260,t,.18,'sine',.25,640)}
   else if(name==='dj'){tone(520,t,.2,'triangle',.25,1250);tone(780,t+.04,.15,'sine',.12,1500)}
   else if(name==='land'){tone(110,t,.1,'sine',.3,55)}
@@ -590,7 +590,7 @@ function schedule(){
   if(state!=='play')return;
   if(tm!==wasTm){wasTm=tm;if(tm){const k=Math.ceil(songT/STEP)+1;nextSong=k*STEP;sstep=k}else nextT=AC.currentTime+.05}
   const rate=tm?trk.playbackRate.value:1;
-  if(tm){if(nextSong<songT)nextSong=Math.ceil(songT/STEP)*STEP;nextT=AC.currentTime+(nextSong-songT)/rate}
+  if(tm){if(nextSong<songT){const k=Math.ceil(songT/STEP);nextSong=k*STEP;sstep=k}nextT=AC.currentTime+(nextSong-songT)/rate}
   const bpm=136+Math.min((speed-250)/6,26),dur=tm?STEP/rate:60/bpm/4,lvl=anyPower()?Math.max(mult(),5):killT>0?Math.max(mult(),4):mult();
   while(nextT<AC.currentTime+.12){
     const t=nextT,s=sstep%16,bi=Math.floor(sstep/16),bar=bi%4,sec=Math.floor(bi/8)%4,b8=bi%8;
