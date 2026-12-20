@@ -2,7 +2,7 @@
 audioInit=function(){};AC=null;
 function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const r=[];
-for(let s=0;s<80;s++){Math.random=mul(s*7919+13);reset();time=0;let f=0;for(const i of items)if(i.k==='spike')i.dead=true;
+for(let s=0;s<80;s++){Math.random=mul(s*7919+13);reset();time=0;let f=0;for(const i of items)i.dead=true;
   while(state==='play'&&f<60*300){update(1/60);f++}
   r.push(f/60);}
 r.sort((a,b)=>a-b);
