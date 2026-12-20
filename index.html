@@ -8,11 +8,13 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 #rot i{font-size:56px;font-style:normal;display:inline-block;animation:tilt 1.6s ease-in-out infinite}
 @keyframes tilt{50%{transform:rotate(-90deg)}}
 @media (orientation:portrait){#rot{display:flex}}</style></head>
-<body><canvas id="c"></canvas><div id="rot"><i>\u{1F4F1}</i>Rotate your device to play</div><script>
-const W=800,H=450,G=370,PX=170,KEY='polyrun.best';
+<body><canvas id="c"></canvas><div id="rot"><i>&#x1F4F1;</i>Rotate your device to play</div><script>
+const H=450,G=370,PX=170,KEY='polyrun.best';
+let W=800;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const portrait=matchMedia('(orientation:portrait)'),touchUI=matchMedia('(pointer:coarse)').matches;
 function fit(){
+  W=Math.round(Math.min(1000,Math.max(800,H*innerWidth/innerHeight)));
   const s=Math.min(innerWidth/W,innerHeight/H),d=Math.min(window.devicePixelRatio||1,3);
   cv.style.width=W*s+'px';cv.style.height=H*s+'px';
   cv.width=Math.round(W*s*d);cv.height=Math.round(H*s*d);ctx.scale(cv.width/W,cv.height/H);
@@ -872,7 +874,7 @@ function poly(x,y,r,n,rot){
 }
 function text(s,x,y,size,col,al){ctx.font='bold '+size+'px sans-serif';ctx.fillStyle=col||'#fff';ctx.textAlign=al||'center';ctx.fillText(s,x,y)}
 
-const STARS=Array.from({length:40},(_,i)=>({x:(i*137.5)%W,y:(i*53.3)%250,r:.8+(i%3)*.6}));
+const STARS=Array.from({length:40},(_,i)=>({x:(i*137.5)%1000,y:(i*53.3)%250,r:.8+(i%3)*.6}));
 const SC=[0,1,2].map(l=>{const a=[];let x=0,seed=l*11+5;const rn=()=>(seed=(seed*16807)%2147483647)/2147483647;
   while(x<1800){const r=[110,62,20][l]*(.6+rn()*.8);a.push({x:x+r,r,n:3+Math.floor(rn()*6),rot:rn()*6.28,sp:(rn()-.5)*.5,circ:l===1&&rn()<.22,v:25+rn()*35});x+=r*[1.7,2.4,13][l]*(1+rn()*.4)}return a});
 
