@@ -42,7 +42,7 @@ const R=n=>14+n*2.8;
 const geom=n=>{const al=Math.PI/n,r=R(n);return{al,r,a:r*Math.cos(al),s:2*r*Math.sin(al)}};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[rnd(0,a.length-1)];
-const baseSpeed=t=>250+Math.min(t*3.5,120)+Math.min(Math.max(t-34,0)*.6,150);
+const baseSpeed=t=>{t*=1.6;return 250+Math.min(t*3.5,120)+Math.min(Math.max(t-34,0)*.6,150)};
 const heat=t=>Math.min(t/150,1.6);
 const near=(v,n)=>v.reduce((b,x)=>Math.abs(x-n)<Math.abs(b-n)?x:b);
 const gap=(v,n)=>Math.abs(near(v,n)-n);
@@ -96,7 +96,7 @@ function groundAt(px){
 
 function plateau(x0,x1,y){tn.push({x:x0-150,y},{x:x1+50,y})}
 function segment(forced,fp){
-  const t=time,sp=baseSpeed(t);
+  const t=time*1.8,sp=baseSpeed(time);
   let ty=forced||(t<15?pick(t>5?['spike','wall','slot','dots','dots','zone']:['spike','wall','slot','zone']):t<40?pick(['spike','wall','slot','tower','chasm','dots','dots','drones','divers','chasers','scissors','loop','zone','zone']):pick(['wall','slot','tower','chasm','spike','dots','drones','jets','scissors','scissors','divers','chasers','brute','loop','zone']));
   if(!forced&&ty!=='zone'&&++zc>=(t<40?2:t<90?3:4))ty='zone';
   if(!forced&&t>35&&t-lastBoss>60){ty='boss';lastBoss=t}
