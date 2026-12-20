@@ -1,15 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Polyrun</title>
-<style>html,body{margin:0;height:100%;background:#0d0b21;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style></head>
-<body><canvas id="c"></canvas><script>
+<style>html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;background:#0d0b21;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:#0d0b21;color:#c9b8ff;font:600 20px system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;gap:14px;flex-direction:column}
+#rot i{font-size:56px;font-style:normal;display:inline-block;animation:tilt 1.6s ease-in-out infinite}
+@keyframes tilt{50%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#rot{display:flex}}</style></head>
+<body><canvas id="c"></canvas><div id="rot"><i>\u{1F4F1}</i>Rotate your device to play</div><script>
 const W=800,H=450,G=370,PX=170,KEY='polyrun.best';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const DPR=Math.min(window.devicePixelRatio||1,2);
-cv.width=W*DPR;cv.height=H*DPR;ctx.scale(DPR,DPR);
-function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+const portrait=matchMedia('(orientation:portrait)'),touchUI=matchMedia('(pointer:coarse)').matches;
+function fit(){
+  const s=Math.min(innerWidth/W,innerHeight/H),d=Math.min(window.devicePixelRatio||1,3);
+  cv.style.width=W*s+'px';cv.style.height=H*s+'px';
+  cv.width=Math.round(W*s*d);cv.height=Math.round(H*s*d);ctx.scale(cv.width/W,cv.height/H);
+}
 addEventListener('resize',fit);fit();
 
 const SH={
@@ -1283,7 +1290,7 @@ function draw(){
     text(cause,W/2,178,18,'#fff');
     text(String(Math.floor(score)),W/2,248,52,'#fff');
     text(newBest?'NEW BEST!':'BEST '+best,W/2,282,20,'#ffd166');
-    if(now-overAt>450){ctx.globalAlpha=.6+.4*Math.sin(now/250);text('tap or press Space to retry',W/2,340,20,'#c9b8ff');ctx.globalAlpha=1}
+    if(now-overAt>450){ctx.globalAlpha=.6+.4*Math.sin(now/250);text(touchUI?'tap to retry':'tap or press Space to retry',W/2,340,20,'#c9b8ff');ctx.globalAlpha=1}
   }
   ctx.restore();
 }
@@ -1306,11 +1313,12 @@ function drawTitle(){
   ctx.letterSpacing='0px';
   for(let i=3;i<=8;i++){const x=W/2+(i-5.5)*34;poly(x,372,7,i,-Math.PI/2);ctx.globalAlpha=i<=n?1:.25;ctx.fillStyle=SH[i].col;ctx.fill();ctx.globalAlpha=1}
   ctx.globalAlpha=.65+.35*Math.sin(now/280);ctx.letterSpacing='6px';text('TAP TO START',W/2+3,414,22,'#fff');ctx.globalAlpha=1;
-  ctx.letterSpacing='2px';text(best?'BEST '+best:'',W-20,H-14,12,'#8a7fb0','right');text('SPACE  JUMP     \u2193  SLAM',20,H-14,12,'#8a7fb0','left');ctx.letterSpacing='0px';
+  ctx.letterSpacing='2px';text(best?'BEST '+best:'',W-20,H-14,12,'#8a7fb0','right');text(touchUI?'TAP  JUMP     SWIPE \u2193  SLAM':'SPACE  JUMP     \u2193  SLAM',20,H-14,12,'#8a7fb0','left');ctx.letterSpacing='0px';
 }
 
 function loop(t){
   const dt=Math.min((t-now)/1000||0,.05);now=t;
+  if(portrait.matches){requestAnimationFrame(loop);return}
   if(state==='play'){if(hitstop>0)hitstop-=dt;else update(p.slow>0?dt*.6:dt)}
   schedule();
   stepFx(dt);draw();requestAnimationFrame(loop);
@@ -1325,7 +1333,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{down.delete(e.code);if(!down.size)release()});
 let py0=null;
-addEventListener('pointerdown',e=>{e.preventDefault();py0=e.clientY;press()});
+addEventListener('pointerdown',e=>{e.preventDefault();if(portrait.matches)return;py0=e.clientY;press()});
 addEventListener('pointermove',e=>{if(py0!=null&&e.clientY-py0>35){slam();py0=null}});
 addEventListener('pointerup',()=>{py0=null;release()});
 addEventListener('pointercancel',()=>{py0=null;release()});

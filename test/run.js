@@ -3,9 +3,9 @@ const html=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'ut
 const js=html.match(/<script>([\s\S]*)<\/script>/)[1];
 const test=fs.readFileSync(process.argv[2],'utf8');
 const ctxStub=new Proxy({},{get:(t,k)=>k==='measureText'?(()=>({width:50})):(typeof k==='string'&&k.startsWith('create'))?(()=>({addColorStop(){}})):(()=>{}),set:()=>true});
-const cv={getContext:()=>ctxStub,style:{},addEventListener(){}};
+const cv={getContext:()=>ctxStub,style:{},width:0,height:0,addEventListener(){}};
 const store={};
-const sb={document:{getElementById:()=>cv},window:{},innerWidth:800,innerHeight:450,addEventListener(){},requestAnimationFrame(){},localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]},console,structuredClone,Math,performance};
+const sb={document:{getElementById:()=>cv},window:{},innerWidth:800,innerHeight:450,matchMedia:()=>({matches:false}),addEventListener(){},requestAnimationFrame(){},localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]},console,structuredClone,Math,performance};
 sb.window=sb;
 vm.createContext(sb);
 const out=vm.runInContext('const SEED0='+(process.argv[3]||0)+',SEED1='+(process.argv[4]||10)+';\n'+js+'\n;'+test,sb);
