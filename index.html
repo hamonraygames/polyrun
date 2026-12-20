@@ -100,7 +100,7 @@ function segment(forced,fp){
   if(!forced&&ty!=='zone'&&++zc>=2)ty='zone';
   if(ty==='zone'){zc=0;
     const nl=clamp(lvl+rnd(-30,30),0,TMAX),pat=fp||pick(['drop','bowl','rollers']);
-    const x0=genX,PT_={drop:[[240,220],[60,220],[520,0],[200,0],[320,nl]],bowl:[[200,200],[60,200],[400,0],[100,0],[90,170],[40,170],[420,nl]],rollers:[[200,170],[200,10],[220,200],[220,10],[320,nl]]}[pat];
+    const x0=genX,PT_={drop:[[290,220],[60,220],[520,0],[200,0],[320,nl]],bowl:[[250,200],[60,200],[400,0],[100,0],[215,170],[40,170],[420,nl]],rollers:[[215,170],[200,10],[250,200],[220,10],[320,nl]]}[pat];
     let x=x0;tn.push({x,y:lvl});
     for(const[dx,y]of PT_){x+=dx;tn.push({x,y})}
     x+=420;tn.push({x,y:nl});
@@ -296,7 +296,7 @@ function update(dt){
       p.gy=gy;p.h=gy+rollH();if(wrap){S('step',p.n);p.sq=.5;parts.push({x:PX+g.s/2,y:G-gy,vx:-speed*.3,vy:-30,life:.3,col:'#ffffff55',sz:3})}}
   }
 
-  cam+=(T(pw)*.75-cam)*Math.min(1,dt*3);
+  cam+=(T(pw)*.9-cam)*Math.min(1,dt*7);
   const rho=g.a,cx=pw,cy=p.h,prho=Math.max(rho,22)+14;
   const ghosted=p.ghost>0||p.flying||!!p.loop,safe=ghosted||p.inv>0,en=p.mega>0?8:p.n;
   if(p.mag>0){
