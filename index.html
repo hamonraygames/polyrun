@@ -34,7 +34,7 @@ PT.blast={icon:'💥',lab:'BLAST SHOTS',col:'#ff6b35',dur:8};
 PT.seek={icon:'🧲',lab:'HOMING',col:'#c084fc',dur:8};
 PT.nuke={icon:'☢️',lab:'NUKE',col:'#facc15',dur:0};
 const PKEYS=Object.keys(PT);
-const FOES={dot:{hp:1,r:9,v:90,bite:1,col:'#ff9f1c',pts:30},drone:{hp:2,r:13,v:120,bite:1,col:'#a78bfa',pts:60},brute:{hp:6,r:22,v:60,bite:2,col:'#ef4444',pts:150},jet:{hp:2,r:13,v:0,bite:1,col:'#22d3ee',pts:90},chaser:{hp:2,r:12,v:0,bite:1,col:'#f43f5e',pts:80},diver:{hp:2,r:12,v:110,bite:1,col:'#facc15',pts:70},scissor:{hp:1,r:13,v:0,bite:1,col:'#e2e8f0',pts:60},boss:{hp:150,r:56,v:0,bite:2,col:'#ff3b6b',pts:1500}};
+const FOES={dot:{hp:1,r:9,v:90,bite:1,col:'#ff9f1c',pts:30},drone:{hp:2,r:13,v:120,bite:1,col:'#a78bfa',pts:60},brute:{hp:6,r:22,v:60,bite:2,col:'#ef4444',pts:150},jet:{hp:2,r:13,v:0,bite:1,col:'#22d3ee',pts:90},chaser:{hp:2,r:12,v:0,bite:1,col:'#f43f5e',pts:80},diver:{hp:2,r:12,v:110,bite:1,col:'#facc15',pts:70},scissor:{hp:1,r:13,v:0,bite:1,col:'#e2e8f0',pts:60},boss:{hp:100,r:56,v:0,bite:2,col:'#ff3b6b',pts:1500}};
 const WAVE={dots:['dot',()=>rnd(1,3)],drones:['drone',()=>rnd(2,4)],brute:['brute',()=>1],jets:['jet',()=>rnd(1,2)],chasers:['chaser',()=>1],divers:['diver',()=>rnd(1,2)],scissors:['scissor',()=>rnd(1,3)]};
 const WEAP={3:{n:'BOLT',cd:.2},4:{n:'CANNON',cd:.55},5:{n:'SPREAD',cd:.45},6:{n:'RING',cd:.7},7:{n:'SEEKER',cd:.55},8:{n:'ROCKET',cd:.8}};
 const DROPS=['rapid','multi','pierce','bounce','blast','seek','nuke','shield','mega','rapid','multi'];
@@ -121,7 +121,7 @@ function segment(forced,fp){
       const px=x0+sp*.6+i*sp*1.7;items.push({k:'pad',x:px,b:lvl});
       for(let j=1;j<=7;j++){const tt=j*.15;items.push({k:'coin',x:px+sp*tt,y:lvl+22+1150*tt-1150*tt*tt,b:0})}
     }
-    genX=x0+w;return;
+    genX=x0+w+sp*.8;return;
   }
   if(WAVE[ty]){items.push({k:'wave',kind:WAVE[ty][0],n:WAVE[ty][1](),x:genX,b:0});genX+=sp*.9;return}
   const newL=forced?0:clamp(lvl+rnd(-45,45),0,TMAX),hill=forced?0:sp*rnd(25,80)/100;
@@ -220,7 +220,7 @@ function hazardHit(why){
 }
 function hurtFoe(it,d){it.hp-=d;it.fl=.12;if(it.hp<=0)killFoe(it);else S('hit2')}
 function biteFoe(it){
-  const F=FOES[it.k];it.dead=true;burst(it.x-dist,G-foeY(it),F.col,10);
+  const F=FOES[it.k];if(it.k!=='boss')it.dead=true;burst(it.x-dist,G-foeY(it),F.col,10);
   if(guard())return;
   if(p.n===3){die('Popped by a '+it.k);return}
   p.n=Math.max(3,p.n-F.bite);p.pop=1;p.inv=1.2;streak=0;ber=0;shake=6;S('hit');say('-'+F.bite+' side',PX,G-p.h-50,'#ff4d6d');
@@ -258,7 +258,7 @@ function stepShots(dt){
       if(o.dead||!FOES[o.k]||s.hit.includes(o.fid))continue;
       const F=FOES[o.k];
       if(Math.hypot(s.x-o.x,s.y-foeY(o))<s.r+F.r+10){
-        s.hit.push(o.fid);hurtFoe(o,s.dmg);
+        s.hit.push(o.fid);hurtFoe(o,s.dmg*(o.k==='boss'?4:1));
         if(s.kb)o.x+=s.kb;
         if(s.splash){burst(s.x-dist,G-s.y,'#ff6bd6',12);for(const q of items)if(q!==o&&!q.dead&&FOES[q.k]&&Math.hypot(q.x-s.x,foeY(q)-s.y)<s.splash)hurtFoe(q,2)}
         if(s.pr>0)s.pr--;else s.life=0;
@@ -306,11 +306,11 @@ function update(dt){
   }
   else if(p.flying){}
   else if(p.air){
-    if(!p.held&&p.vy>260)p.vy=260;
+    if(!p.held&&!p.pad&&p.vy>260)p.vy=260;
     p.vy-=2300*sh.gm*dt;p.h+=p.vy*dt;
     const tgt=gy+rollH();
     if(gy>-Infinity&&p.vy<=0&&p.h<=tgt){
-      p.h=tgt;p.air=false;p.dj=false;p.gy=gy;p.sq=1;
+      p.h=tgt;p.air=false;p.pad=false;p.dj=false;p.gy=gy;p.sq=1;
       burst(PX,G-gy,'#ffffff',6);
       S('land');if(p.buf>0){p.buf=0;p.air=true;p.vy=sh.jv;S('jump')}
     }
@@ -339,7 +339,7 @@ function update(dt){
   for(const it of items){
     if(it.dead)continue;
     const sx=it.x-dist;
-    if(sx>W||(sx+(it.w||0)<-100&&it.k!=='chaser'))continue;
+    if(sx>W||(sx+(it.w||0)<-100&&it.k!=='chaser'&&it.k!=='boss'))continue;
     if(it.k==='pick'){if(Math.hypot(cx-it.x,cy-it.y)<prho)collect(it)}
     else if(it.k==='loop'){
       if(!it.used&&!p.loop&&!p.air&&!p.flying&&cx>=it.x&&cx<it.x+30){it.used=true;p.loop={R:it.R,D:it.D,b:it.b};p.phi=0;S('loopin');say('LOOP!',PX,G-p.h-60,'#38d9f5')}
@@ -371,7 +371,7 @@ function update(dt){
       if(it.ph>1.3)it.dead=true;
     }
     else if(it.k==='pad'){
-      if(!p.air&&!p.flying&&!p.loop&&Math.abs(cx-it.x)<26){p.air=true;p.vy=1150;p.dj=false;S('dj');burst(PX,G-p.h,'#4ade80',12);say('BOING!',PX,G-p.h-60,'#4ade80')}
+      if(!p.air&&!p.flying&&!p.loop&&Math.abs(cx-it.x)<26){p.air=true;p.pad=true;p.vy=1150;p.dj=false;S('dj');burst(PX,G-p.h,'#4ade80',12);say('BOING!',PX,G-p.h-60,'#4ade80')}
     }
     else if(it.k==='coin'){
       if(Math.hypot(cx-it.x,cy-it.y)<prho+8){it.dead=true;S('coin');score+=25*mult();burst(it.x-dist,G-it.y,'#ffd166',5)}
@@ -409,7 +409,7 @@ function update(dt){
       else if(it.k==='diver'){it.x-=F.v*dt;it.dy=Math.max(0,(it.dy==null?500:it.dy)-300*dt)}
       else it.x-=F.v*dt;
       const fy=foeY(it);
-      if(it.x<dist-(it.k==='chaser'?600:100)||(it.k==='chaser'&&it.x>pw+900))it.dead=true;
+      if(it.x<dist-(it.k==='chaser'?600:it.k==='boss'?800:100)||(it.k==='chaser'&&it.x>pw+900))it.dead=true;
       if(!ghosted&&Math.hypot(cx-it.x,cy-fy)<rho+F.r){
         if(p.air&&p.vy<0&&cy>fy+F.r*.3){if(it.ht<=0){hurtFoe(it,3);it.ht=.3;p.vy=450;p.dj=false}}
         else if(en>=6){if(it.ht<=0){hurtFoe(it,3);it.ht=.3}}
@@ -443,7 +443,7 @@ function update(dt){
     gt.passed=true;streak++;S('gate',streak);score+=100*mult();say('+'+100*mult(),PX,G-p.h-60,'#ffd166');
   }
   while(genX<dist+1300)segment();
-items=items.filter(i=>!i.dead&&i.x+(i.w||0)>dist-(i.k==='chaser'?700:200));
+items=items.filter(i=>!i.dead&&i.x+(i.w||0)>dist-(i.k==='chaser'||i.k==='boss'?900:200));
   while(tn.length>3&&tn[1].x<dist-500)tn.shift();
   gates=gates.filter(x=>!x.passed||x.x+x.w>dist-200);
 }
@@ -819,7 +819,7 @@ function drawPlayer(){
     let h=p.h,vy=p.vy,u=p.u,pwx=dist+PX,t=0;
     while(t<2){
       const sp=speed*.016;pwx+=sp;u+=sp/g.s;t+=.016;
-      if(!p.held&&vy>260)vy=260;
+      if(!p.held&&!p.pad&&vy>260)vy=260;
       vy-=2300*sh.gm*.016;h+=vy*.016;
       const gy=groundAt(pwx),ph=(u-Math.floor(u))*2*g.al,th=gy+g.a*Math.cos(ph)+g.s/2*Math.sin(ph);
       if(gy>-Infinity&&vy<=0&&h<=th){
