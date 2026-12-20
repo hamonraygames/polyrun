@@ -72,7 +72,7 @@ function reset(){
   tn=[{x:-3000,y:0},{x:500,y:0}];lvl=0;cam=0;
   fz=0;dist=0;time=0;score=0;streak=0;genX=800;newBest=false;cause='';shake=0;stId=0;speed=250;
   state='play';segment('spike');
-  if(AC){filt.frequency.cancelScheduledValues(0);filt.frequency.value=18000;nextT=AC.currentTime+.05;sstep=0}
+  if(AC){filt.frequency.cancelScheduledValues(0);filt.frequency.value=18000;nextT=AC.currentTime+.05;sstep=0;wasTm=false}
 }
 function die(why){
   if(state!=='play')return;
@@ -465,13 +465,41 @@ function stepFx(dt){
 
 // ---------- audio ----------
 let AC,master,filt,nbuf,bus,OUT=null,muted=false,sstep=0,nextT=0;
+let trk,tlp,tdk,tf,dly,dwet,songT=0,lastA=0,nextSong=0,muffT=0,wasTm=false,ctlT=0;
+const STEP=.1875,LS=.24,LL=66;
+const bossOn=()=>items.some(i=>i.k==='arena'&&dist+PX>i.x-300&&dist+PX<i.x+i.w);
+function loadTrack(){
+  fetch('assets/you-so-zany.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{
+    tlp=AC.createBiquadFilter();tlp.type='lowpass';tlp.frequency.value=3000;
+    tdk=AC.createGain();tf=AC.createGain();tf.gain.value=0;
+    dly=AC.createDelay(1);dly.delayTime.value=STEP*2;dwet=AC.createGain();dwet.gain.value=0;
+    const fb=AC.createGain();fb.gain.value=.4;
+    tlp.connect(tdk);tdk.connect(tf);tf.connect(master);
+    master.connect(dwet);dwet.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(master);
+    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=LS;src.loopEnd=LS+LL;
+    src.connect(tlp);lastA=AC.currentTime;songT=0;src.start(lastA,LS);trk=src;
+  }).catch(()=>{});
+}
+function trackTick(){
+  if(!trk)return false;
+  const a=AC.currentTime,pl=state==='play',on=pl&&!bossOn();
+  songT+=(a-lastA)*trk.playbackRate.value;lastA=a;
+  if(a>ctlT){
+    ctlT=a+.08;
+    const fr=fz+Math.min((time||0)/400,.2),over=state==='over';
+    tf.gain.setTargetAtTime(on?.9:0,a,on?.25:.3);
+    trk.playbackRate.setTargetAtTime(over?.3:1+Math.min(Math.max((speed||250)-250,0)/270,1)*.15,a,over?.3:.5);
+    tlp.frequency.setTargetAtTime(a<muffT?500:Math.min(4500+fr*9000,16000),a,a<muffT?.02:.12);
+  }
+  return on;
+}
 function audioInit(){
   if(AC){if(AC.state==='suspended')AC.resume();return}
   AC=new(window.AudioContext||window.webkitAudioContext)();
   master=AC.createGain();master.gain.value=muted?0:.55;
   filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=18000;
   master.connect(filt);filt.connect(AC.destination);
-  bus=AC.createGain();bus.connect(master);
+  bus=AC.createGain();bus.connect(master);loadTrack();
   nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
   const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
@@ -509,6 +537,8 @@ const FZ={foedie:.12,jump:.05,dj:.06,shoot:.025,good:.08,gate:.1,loopout:.15,cru
 function S(name,a){
   fz=Math.min(1.2,fz+(FZ[name]||0));
   if(!AC)return;const t=AC.currentTime;
+  if(name==='hit')muffT=t+.45;
+  if(name==='foedie'&&dwet){dwet.gain.setValueAtTime(.4,t);dwet.gain.linearRampToValueAtTime(0,t+.9)}
   if(name==='jump'){tone(260,t,.18,'sine',.25,640)}
   else if(name==='dj'){tone(520,t,.2,'triangle',.25,1250);tone(780,t+.04,.15,'sine',.12,1500)}
   else if(name==='land'){tone(110,t,.1,'sine',.3,55)}
@@ -540,7 +570,7 @@ function S(name,a){
 // ---------- music ----------
 const ROOTS=[0,-4,3,-2],TRIADS=[[0,3,7],[0,4,7],[0,4,7],[0,4,7]];
 const RIFF=[[0,-1,2,-1,4,-1,2,-1,3,-1,2,-1,0,-1,-1,-1],[0,-1,0,2,-1,4,5,-1,4,-1,2,-1,3,2,0,-1],[4,-1,4,-1,5,-1,4,-1,2,-1,0,-1,2,-1,3,-1],[0,2,4,2,0,2,4,7,5,4,2,4,2,0,-1,-1]];
-function duck(t){bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(.25,t);bus.gain.linearRampToValueAtTime(1,t+.22)}
+function duck(t){bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(.25,t);bus.gain.linearRampToValueAtTime(1,t+.22);if(tdk){tdk.gain.cancelScheduledValues(t);tdk.gain.setValueAtTime(.6,t);tdk.gain.linearRampToValueAtTime(1,t+.2)}}
 function kick(t,v){OUT=null;tone(170,t,.17,'sine',v||.9,42);noise(t,.02,.2,3000);duck(t)}
 function snare(t,v){OUT=null;noise(t,.17,v||.4,1800);tone(210,t,.1,'triangle',.25,120)}
 function hat(t,open,v){OUT=null;noise(t,open?.13:.03,v,open?6000:8500)}
@@ -554,14 +584,19 @@ function bassNote(f,t,d,v){
 function leadNote(f,t,d,v){OUT=bus;tone(f*1.006,t,d,'sawtooth',v);tone(f*.994,t,d,'sawtooth',v);tone(f*2,t,d*.7,'square',v*.3)}
 function schedule(){
   if(!AC)return;
+  const tm=trackTick();
   nextT=Math.max(nextT,AC.currentTime+.05);
   if(muted)return;
   if(state!=='play')return;
-  const bpm=136+Math.min((speed-250)/6,26),dur=60/bpm/4,lvl=anyPower()?Math.max(mult(),5):killT>0?Math.max(mult(),4):mult();
+  if(tm!==wasTm){wasTm=tm;if(tm){const k=Math.ceil(songT/STEP)+1;nextSong=k*STEP;sstep=k}else nextT=AC.currentTime+.05}
+  const rate=tm?trk.playbackRate.value:1;
+  if(tm){if(nextSong<songT)nextSong=Math.ceil(songT/STEP)*STEP;nextT=AC.currentTime+(nextSong-songT)/rate}
+  const bpm=136+Math.min((speed-250)/6,26),dur=tm?STEP/rate:60/bpm/4,lvl=anyPower()?Math.max(mult(),5):killT>0?Math.max(mult(),4):mult();
   while(nextT<AC.currentTime+.12){
     const t=nextT,s=sstep%16,bi=Math.floor(sstep/16),bar=bi%4,sec=Math.floor(bi/8)%4,b8=bi%8;
     const r=ROOTS[bar]+[0,0,3,5][Math.floor(bi/32)%4],tri=TRIADS[bar];
     const drop=sec>=2,build=sec===1&&b8>=4;
+    if(!tm){
     if(s%4===0&&!(build&&b8===7&&s>=8))kick(t,drop?1:.85);
     if(drop&&s===14)kick(t,.6);
     if(s===4||s===12){snare(t,drop?.5:.35);if(drop){OUT=null;noise(t,.08,.2,3500)}}
@@ -583,8 +618,10 @@ function schedule(){
     if(b8===7&&s===0&&sec===1){tone(180,t,dur*16,'sawtooth',.06,2400);noise(t,dur*16,.08,3000)}
     if(bar===3&&s>=12&&!build&&s%2===0){tone(260-s*8,t,.1,'triangle',.25,110)}
     if(b8===0&&s===0&&sec>=2){noise(t,1.2,.35,1500);tone(70,t,.8,'sine',.7,30);OUT=null}
+    }
     const fr=fz+Math.min(time/400,.2);
     OUT=null;
+    if(tm&&fr>.6&&s%4===0)kick(t,.6);
     if(fr>.12)noise(t,.025,.015+.02*(s%2),9500);
     if(fr>.2&&(s===4||s===12))noise(t,.09,.25,2500);
     if(fr>.3){const ci=[3,6,11,14].indexOf(s);if(ci>=0)tone([300,230,270,200][ci],t,.11,'sine',.26,150)}
@@ -593,7 +630,7 @@ function schedule(){
     if(fr>.75){OUT=bus;tone(hz(r+36+tri[s%3]+((s>>2)&1)*12),t,dur*.6,'sawtooth',.04);OUT=null}
     if(fr>.9){if(s%4===2)kick(t,.5);if(s===0&&b8%2===0)tone(260,t,dur*8,'sawtooth',.05,1900);if(s===0&&b8===0)noise(t,1.4,.3,6000)}
     fz=Math.max(0,fz-dur*.09);
-    nextT+=dur;sstep++;
+    nextT+=dur;nextSong+=STEP;sstep++;
   }
 }
 
@@ -993,6 +1030,7 @@ function drawTitle(){
   });
   text('Tap or Space to jump (hold = higher). Grab the orb that fits the next gate. Each tap also fires in every direction.',W/2,385,14,'#c9b8ff');
   ctx.globalAlpha=.6+.4*Math.sin(now/300);text('TAP TO START',W/2,425,24,'#fff');ctx.globalAlpha=1;
+  text('Music: You So Zany by Jason Shaw (audionautix.com), CC BY 4.0',W/2,H-8,10,'#8a7fb0');
 }
 
 function loop(t){

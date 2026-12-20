@@ -90,7 +90,13 @@ Every tap jumps and fires one small copy of your shape in each direction, so a t
 
 Procedural WebAudio, no asset files. The music runs in 8-bar sections: a groove, a build with snare rolls and a riser, then two drops with a rolling bass, chord stabs and a detuned lead riff. The kick ducks everything else. The key changes every 32 bars, and it gets faster with the run. Combo and power-ups add layers. Kills play a rising scale.
 
-The groove also has a frenzy meter. Kills, jumps, shots, gates and loops fill it, and it drains slowly. As it fills the music adds layers: shaker, claps, congas, an off-beat chord skank, a tresillo cowbell, a fast arpeggio, and finally double kicks with whoops and crashes. Stop playing and it strips back down.
+The backing track is "You So Zany" (80 BPM), looped and played through Web Audio. If it can't load, the procedural music takes over. The track reacts to the game:
+- It speeds up with the run, up to 1.15x.
+- A low-pass filter opens as the frenzy meter fills.
+- It ducks on every kick, echoes on kills, muffles when you are hit, and tape-stops when you die.
+- During the boss fight the old procedural music takes over.
+
+The frenzy meter is filled by kills, jumps, shots, gates and loops, and drains slowly. As it fills, percussion layers are added on the track's beat grid: shaker, claps, congas, an off-beat chord skank, a tresillo cowbell, a fast arpeggio, and finally double kicks with whoops and crashes.
 
 ## Difficulty
 
@@ -115,5 +121,7 @@ node test/run.js test/bot.js 0 12         # a look-ahead bot plays seeds 0-11 fo
 A bot survived 90 seconds in 35 of 36 seeded runs (the one failure I looked at was the bot's own limits, not an unwinnable level). The tightest jump windows are about 0.2s, at towers and at the pentagon's chasm jump.
 
 ## Credits
+
+Music: "You So Zany" by Jason Shaw, audionautix.com, licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
 Built by Hamonray Games.
