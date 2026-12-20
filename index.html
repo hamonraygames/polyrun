@@ -106,7 +106,7 @@ function segment(forced,fp){
     let x=x0;tn.push({x,y:lvl});
     for(const[dx,y]of PT_){x+=dx;tn.push({x,y})}
     x+=420;tn.push({x,y:nl});
-    if(pat==='drop')items.push({k:'loop',x:x0+900,R:100,D:170,w:170,b:0});
+    if(pat==='drop')items.push({k:'loop',x:x0+900,R:130,D:220,w:220,b:0});
     items.push({k:'zone',x:x0,w:x-420-x0,b:0});
     genX=x+sp*.4;lvl=nl;return;
   }
@@ -134,7 +134,7 @@ function segment(forced,fp){
     for(let i=0;i<n;i++)items.push({k:'spike',x:genX+i*34,w:30});
     genX+=n*34;
   }else if(ty==='loop'){
-    items.push({k:'loop',x:genX,R:80,D:150,w:150});genX+=150;
+    items.push({k:'loop',x:genX,R:110,D:200,w:200});genX+=200;
   }else{
     const TY=TYPES[ty],g={ty,v:TY.v,lab:TY.lab,passed:false,x:0,w:0};
     const ns=Math.random()<.4?2:1,decoys=[3,4,5,6,7,8].filter(n=>!TY.v.includes(n));
@@ -945,7 +945,7 @@ function draw(){
   for(const s of shots){const sx=s.x-dist,sy=G-s.y;glow(s.col,10);poly(sx,sy,s.r*1.5,s.n,s.rot);ctx.fillStyle=s.col;ctx.fill();noGlow();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
   for(const r of rings){const k=1-r.life/.3;ctx.globalAlpha=1-k;ctx.strokeStyle=r.col;ctx.lineWidth=6;glow(r.col,14);ctx.beginPath();ctx.arc(r.x-dist,G-r.y,10+k*140,0,7);ctx.stroke();noGlow();ctx.globalAlpha=1}
   const early=p.loop&&p.phi<3.5;
-  if(early)for(const it of items)if(it.k==='loop'&&!it.dead)loopEntry(it);
+  if(early)for(const it of items)if(it.k==='loop'&&!it.dead){loopFront(it);loopEntry(it)}
   drawPlayer();
   if(!early)for(const it of items)if(it.k==='loop'&&!it.dead){loopFront(it);loopEntry(it)}
   for(const m of msgs){ctx.globalAlpha=Math.min(1,m.life*2);glow(m.col,8);text(m.t,m.x+30,m.y,20,m.col);noGlow();ctx.globalAlpha=1}
