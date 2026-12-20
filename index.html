@@ -7,7 +7,8 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style
 <body><canvas id="c"></canvas><script>
 const W=800,H=450,G=370,PX=170,KEY='polyrun.best';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-cv.width=W;cv.height=H;
+const DPR=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*DPR;cv.height=H*DPR;ctx.scale(DPR,DPR);
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
 addEventListener('resize',fit);fit();
 
@@ -93,8 +94,8 @@ function segment(forced){
 
 function press(){
   audioInit();
-  if(state==='title'){reset();S('start');return}
-  if(state==='over'){if(now-overAt>500){reset();S('start')}return}
+  if(state==='title'){reset();p.held=true;S('start');return}
+  if(state==='over'){if(now-overAt>500){reset();p.held=true;S('start')}return}
   p.held=true;
   const sh=SH[p.n];
   if(!p.air){p.air=true;p.vy=sh.jv;p.dj=false;S('jump')}
@@ -235,9 +236,11 @@ function S(name,a){
 // 16-step bars over Am F C G
 const ROOTS=[0,-4,3,-2],TRIADS=[[0,3,7],[0,4,7],[0,4,7],[0,4,7]];
 function schedule(){
-  if(!AC||muted)return;
+  if(!AC)return;
+  nextT=Math.max(nextT,AC.currentTime+.05);
+  if(muted)return;
   const playing=state==='play';
-  if(!playing){nextT=AC.currentTime+.05;return}
+  if(!playing)return;
   const bpm=122+Math.min((speed-250)/6,28),dur=60/bpm/4,lvl=mult();
   while(nextT<AC.currentTime+.12){
     const t=nextT,s=sstep%16,bar=Math.floor(sstep/16)%4,r=ROOTS[bar],tri=TRIADS[bar];
@@ -477,13 +480,14 @@ function loop(t){
   schedule();
   stepFx(dt);draw();requestAnimationFrame(loop);
 }
+const JUMP=['Space','ArrowUp','KeyW','KeyK','KeyJ','Enter'],down=new Set();
 addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='KeyM'){muted=!muted;if(master)master.gain.value=muted?0:.55;return}
-  if(['Space','ArrowUp','KeyW','KeyK','KeyJ','Enter'].includes(e.code)){e.preventDefault();press()}
+  if(JUMP.includes(e.code)){e.preventDefault();down.add(e.code);press()}
 });
-addEventListener('keyup',e=>{if(['Space','ArrowUp','KeyW','KeyK','KeyJ','Enter'].includes(e.code))release()});
-cv.addEventListener('pointerdown',e=>{e.preventDefault();press()});
+addEventListener('keyup',e=>{down.delete(e.code);if(!down.size)release()});
+addEventListener('pointerdown',e=>{e.preventDefault();press()});
 addEventListener('pointerup',release);
 addEventListener('pointercancel',release);
 items=[];gates=[];parts=[];msgs=[];dist=0;score=0;streak=0;speed=250;shake=0;
