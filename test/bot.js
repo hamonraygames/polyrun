@@ -8,6 +8,8 @@ const ahead=pw=>items.filter(i=>!i.dead&&(GROUND.includes(i.k)||FOES[i.k]||i.k==
 function policy(st){
   const pw=dist+PX,h=ahead(pw);
   if(st.hold>=0){st.hold++;if(st.hold===st.h)release()}
+  const ch=items.find(i=>!i.dead&&i.k==='chaser'&&pw-i.x>-10&&pw-i.x<90);
+  if(ch&&!p.air&&st.hold<0){press();st.hold=0;st.h=24;st.dj=false}
   if(!p.air&&h&&(st.hold<0||st.hold>st.h)){
     const d=h.x-pw;
     if(h.k!=='meteor'&&!(h.k==='slot'&&p.n<5)&&!(h.k==='wall'&&p.n>=6)&&d<=(FOES[h.k]?24:13)*speed/60){press();st.hold=0;st.h=24;st.dj=false}

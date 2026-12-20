@@ -621,8 +621,11 @@ function update(dt){
     }
     else if(it.k==='wave'){
       const F=FOES[it.kind],ch=it.kind==='chaser';
-      if(it.x<pw+180)it.dead=true;
-      else if(it.x<pw+780&&(ch?!(bossOn()||items.some(o=>!o.dead&&(o.k==='chasm'||o.k==='slot')&&o.x<pw+speed*1.05&&o.x+(o.w||0)>pw-60)):laneClear(pw+760,F.v))){
+      if(it.x<pw+180){
+        if(ch&&(it.wt=(it.wt||0)+dt)<6)it.x=pw+180;
+        else it.dead=true;
+      }
+      if(!it.dead&&it.x<pw+780&&(ch?!(bossOn()||items.some(o=>!o.dead&&(o.k==='chasm'||o.k==='slot')&&o.x<pw+(PX+240)/.48+220&&o.x+(o.w||0)>pw-60)):laneClear(pw+760,F.v))){
         it.dead=true;if(ch)S('bad');
         for(let i=0;i<it.n;i++)items.push({k:it.kind,x:ch?dist-240:pw+760+i*72,hp:foeHp(it.kind),s:Math.random()*6,fid:fid++,b:0});
       }
@@ -671,7 +674,7 @@ function update(dt){
         if(p.air&&p.vy<0&&cy>fy+F.r*.25){
           if(it.ht<=0){
             const sl=p.slam;
-            const dmg=it.k==='boss'?(sl?28:18):(sl?6:3);
+            const dmg=it.k==='boss'?(sl?28:18):it.k==='brute'?(sl?6:3):it.hp;
             hurtFoe(it,dmg,true);
             it.ht=.3;p.vy=sl?640:580;p.dj=false;p.slam=false;p.inv=Math.max(p.inv,.3);
             p.chain++;S('stomp',p.chain);
