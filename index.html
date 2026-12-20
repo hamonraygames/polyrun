@@ -694,6 +694,14 @@ function orb(sx,y,it){
   if(hint&&time<25)chip('FITS',sx,y-30,GOOD);
 }
 
+function loopEntry(it){
+  const sx=it.x-dist;if(sx>W/Z+260||sx<-PXS/Z-260)return;
+  ctx.save();ctx.translate(0,-(it.b||0));ctx.lineCap='round';
+  ctx.beginPath();for(let i=0;i<=6;i++){const f=i/48*2*Math.PI;ctx[i?'lineTo':'moveTo'](sx+it.R*Math.sin(f)+it.D*f/(2*Math.PI),G-it.R*(1-Math.cos(f)))}
+  ctx.strokeStyle='#1a0838';ctx.lineWidth=9;ctx.stroke();
+  ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.stroke();noGlow();
+  ctx.restore();
+}
 function drawItems(){
   const ng=nextGate();
   for(const it of items){
@@ -791,9 +799,6 @@ function drawItems(){
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
       ctx.beginPath();pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.stroke();noGlow();
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.beginPath();ctx.moveTo(sx-it.R-90,G);ctx.lineTo(sx,G);ctx.moveTo(sx+it.D,G);ctx.lineTo(sx+it.D+it.R+90,G);ctx.stroke();noGlow();
-      ctx.beginPath();for(let i=0;i<=4;i++)ctx[i?"lineTo":"moveTo"](pts[i][0],pts[i][1]);
-      ctx.strokeStyle='#1a0838';ctx.lineWidth=10;ctx.stroke();
-      ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);ctx.stroke();noGlow();
       chip(it.used?'BOOSTED':'BOOST LOOP',sx+it.D/2,G-2*it.R-22,'#38d9f5');
     }else if(it.k==='chasm'){
       chip('LONG JUMP',sx+it.w/2,G+40,col('#9d6bff'));
@@ -924,7 +929,10 @@ function draw(){
   for(const q of parts){ctx.fillStyle=q.col;ctx.globalAlpha=Math.max(0,q.life*2);ctx.fillRect(q.x,q.y,q.sz,q.sz);ctx.globalAlpha=1}
   for(const s of shots){const sx=s.x-dist,sy=G-s.y;glow(s.col,10);poly(sx,sy,s.r*1.5,s.n,s.rot);ctx.fillStyle=s.col;ctx.fill();noGlow();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
   for(const r of rings){const k=1-r.life/.3;ctx.globalAlpha=1-k;ctx.strokeStyle=r.col;ctx.lineWidth=6;glow(r.col,14);ctx.beginPath();ctx.arc(r.x-dist,G-r.y,10+k*140,0,7);ctx.stroke();noGlow();ctx.globalAlpha=1}
+  const early=p.loop&&p.phi<3.5;
+  if(early)for(const it of items)if(it.k==='loop'&&!it.dead)loopEntry(it);
   drawPlayer();
+  if(!early)for(const it of items)if(it.k==='loop'&&!it.dead)loopEntry(it);
   for(const m of msgs){ctx.globalAlpha=Math.min(1,m.life*2);glow(m.col,8);text(m.t,m.x+30,m.y,20,m.col);noGlow();ctx.globalAlpha=1}
   ctx.restore();
   drawHUD();
