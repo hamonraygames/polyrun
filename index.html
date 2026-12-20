@@ -790,11 +790,12 @@ function drawItems(){
     }else if(it.k==='loop'){
       const pts=[],out=[];for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);pts.push([cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f)]);out.push([cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f)])}
       const lg=ctx.createRadialGradient(sx+it.D/2,G-it.R,it.R,sx+it.D/2,G-it.R,it.R+70);lg.addColorStop(0,'#2b0d52');lg.addColorStop(1,'#0d0620');
+      ctx.save();ctx.beginPath();ctx.rect(sx-2000,-4000,it.D+4000,4000+G);ctx.clip();
       ctx.beginPath();out.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));for(let i=pts.length-1;i>=0;i--)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=lg;ctx.fill();
       ctx.save();ctx.clip();ctx.strokeStyle='#ff4d9d44';ctx.lineWidth=1.2;
       for(const d of[16,38,60]){ctx.beginPath();for(let i=0;i<=48;i++){const f=i/48*2*Math.PI,r2=it.R+d;ctx[i?'lineTo':'moveTo'](sx+it.D*f/(2*Math.PI)+r2*Math.sin(f),G-it.R+r2*Math.cos(f))}ctx.stroke()}
       for(let i=0;i<24;i++){const f=i/24*2*Math.PI,cx0=sx+it.D*f/(2*Math.PI);ctx.beginPath();ctx.moveTo(cx0+it.R*Math.sin(f),G-it.R+it.R*Math.cos(f));ctx.lineTo(cx0+(it.R+70)*Math.sin(f),G-it.R+(it.R+70)*Math.cos(f));ctx.stroke()}
-      ctx.restore();
+      ctx.restore();ctx.restore();
       ctx.strokeStyle='#38d9f5';ctx.lineWidth=3;glow('#38d9f5',14);
       let pen=false;ctx.beginPath();
       pts.forEach((q,i)=>{
