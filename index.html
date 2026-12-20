@@ -147,6 +147,7 @@ function press(){
   if(state==='title'){reset();p.held=true;S('start');return}
   if(state==='over'){if(now-overAt>500){reset();p.held=true;S('start')}return}
   p.held=true;fire();
+  if(p.loop)return;
   const sh=SH[p.n];
   if(!p.air){p.air=true;p.vy=sh.jv;p.dj=false;S('jump')}
   else if(sh.dj&&!p.dj){p.dj=true;p.vy=700;S('dj');burst(PX,G-p.h,sh.col,8)}
@@ -189,7 +190,7 @@ function foeY(it){
 }
 function killFoe(it){
   const F=FOES[it.k],fy=foeY(it);
-  it.dead=true;kills++;killT=3;S('foedie');score+=F.pts*mult();say('+'+F.pts*mult(),it.x-dist,G-fy-20,F.col);
+  it.dead=true;kills++;killT=3;S('foedie',kills);score+=F.pts*mult();say('+'+F.pts*mult(),it.x-dist,G-fy-20,F.col);
   burst(it.x-dist,G-fy,F.col,it.k==='brute'?32:14);shake=Math.max(shake,it.k==='brute'?9:3);
   if(kills%5===0)streak++;
   if(Math.random()<(it.k==='brute'?.6:.14))items.push({k:'power',x:it.x,y:fy,type:pick(DROPS),b:T(it.x)});
@@ -213,7 +214,7 @@ function fire(){
 }
 function nuke(){
   const pw=dist+PX;
-  for(const o of items)if(!o.dead&&FOES[o.k]&&o.x>pw-100&&o.x<pw+900)killFoe(o);
+  for(const o of items)if(!o.dead&&FOES[o.k]&&o.x>pw-700&&o.x<pw+900)killFoe(o);
   flash=1.2;shake=18;S('nuke');
 }
 function stepShots(dt){
@@ -400,13 +401,14 @@ function stepFx(dt){
 }
 
 // ---------- audio ----------
-let AC,master,filt,nbuf,muted=false,sstep=0,nextT=0;
+let AC,master,filt,nbuf,bus,OUT=null,muted=false,sstep=0,nextT=0;
 function audioInit(){
   if(AC){if(AC.state==='suspended')AC.resume();return}
   AC=new(window.AudioContext||window.webkitAudioContext)();
   master=AC.createGain();master.gain.value=muted?0:.55;
   filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=18000;
   master.connect(filt);filt.connect(AC.destination);
+  bus=AC.createGain();bus.connect(master);
   nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
   const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
@@ -415,13 +417,13 @@ function tone(f,t,d,type,vol,f2){
   o.type=type;o.frequency.setValueAtTime(f,t);
   if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.03);
+  o.connect(g);g.connect(OUT||master);o.start(t);o.stop(t+d+.03);
 }
 function noise(t,d,vol,fq,type){
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
   s.buffer=nbuf;f.type=type||'highpass';f.frequency.value=fq;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+d+.03);
+  s.connect(f);f.connect(g);g.connect(OUT||master);s.start(t);s.stop(t+d+.03);
 }
 const hz=semi=>110*Math.pow(2,semi/12);
 const PENT=[0,3,5,7,10];
@@ -458,7 +460,7 @@ function S(name,a){
   else if(name==='loopin'){tone(200,t,.5,'sawtooth',.2,900);tone(400,t,.5,'sine',.15,1400)}
   else if(name==='loopout'){[0,4,7,12,16].forEach((s,i)=>tone(hz(s+24),t+i*.05,.25,'square',.12));noise(t,.2,.25,3000)}
   else if(name==='shoot'){tone(1100-a*70,t,.06,'square',.035,300)}
-  else if(name==='foedie'){tone(300,t,.12,'square',.12,60);noise(t,.1,.15,1500)}
+  else if(name==='foedie'){const k=(a||0)%8;tone(300+k*70,t,.12,'square',.12,60+k*10);tone(600+k*140,t+.04,.08,'triangle',.08);noise(t,.1,.15,1500)}
   else if(name==='hit2'){tone(700,t,.04,'square',.05)}
   else if(name==='nuke'){noise(t,1,.7,100,'lowpass');tone(80,t,1,'sawtooth',.5,20);tone(600,t,.6,'square',.15,60)}
   else if(name==='coin'){tone(1400,t,.1,'square',.1);tone(1900,t+.07,.14,'square',.1)}
@@ -469,24 +471,53 @@ function S(name,a){
   }
   else if(name==='start'){[0,5,7,12].forEach((s,i)=>tone(hz(s+24),t+i*.07,.2,'triangle',.2))}
 }
-// 16-step bars over Am F C G
+// ---------- music ----------
 const ROOTS=[0,-4,3,-2],TRIADS=[[0,3,7],[0,4,7],[0,4,7],[0,4,7]];
+const RIFF=[[0,-1,2,-1,4,-1,2,-1,3,-1,2,-1,0,-1,-1,-1],[0,-1,0,2,-1,4,5,-1,4,-1,2,-1,3,2,0,-1],[4,-1,4,-1,5,-1,4,-1,2,-1,0,-1,2,-1,3,-1],[0,2,4,2,0,2,4,7,5,4,2,4,2,0,-1,-1]];
+function duck(t){bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(.25,t);bus.gain.linearRampToValueAtTime(1,t+.22)}
+function kick(t,v){OUT=null;tone(170,t,.17,'sine',v||.9,42);noise(t,.02,.2,3000);duck(t)}
+function snare(t,v){OUT=null;noise(t,.17,v||.4,1800);tone(210,t,.1,'triangle',.25,120)}
+function hat(t,open,v){OUT=null;noise(t,open?.13:.03,v,open?6000:8500)}
+function bassNote(f,t,d,v){
+  OUT=bus;const o=AC.createOscillator(),o2=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();
+  o.type='sawtooth';o2.type='square';o.frequency.value=f;o2.frequency.value=f/2;
+  fl.type='lowpass';fl.Q.value=6;fl.frequency.setValueAtTime(2200,t);fl.frequency.exponentialRampToValueAtTime(180,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(bus);o.start(t);o2.start(t);o.stop(t+d+.03);o2.stop(t+d+.03);
+}
+function leadNote(f,t,d,v){OUT=bus;tone(f*1.006,t,d,'sawtooth',v);tone(f*.994,t,d,'sawtooth',v);tone(f*2,t,d*.7,'square',v*.3)}
 function schedule(){
   if(!AC)return;
   nextT=Math.max(nextT,AC.currentTime+.05);
   if(muted)return;
-  const playing=state==='play';
-  if(!playing)return;
-  const bpm=122+Math.min((speed-250)/6,28),dur=60/bpm/4,lvl=anyPower()?Math.max(mult(),5):killT>0?Math.max(mult(),4):mult();
+  if(state!=='play')return;
+  const bpm=136+Math.min((speed-250)/6,26),dur=60/bpm/4,lvl=anyPower()?Math.max(mult(),5):killT>0?Math.max(mult(),4):mult();
   while(nextT<AC.currentTime+.12){
-    const t=nextT,s=sstep%16,bar=Math.floor(sstep/16)%4,r=ROOTS[bar],tri=TRIADS[bar];
-    if(s%4===0){tone(130,t,.14,'sine',.55,38)}
-    if(s%2===1||lvl>=2)noise(t,.04,s%4===2?.12:.06,7000);
-    if(lvl>=2&&[0,3,6,10,12,14].includes(s))tone(hz(r-12+(s===6||s===14?12:0)),t,dur*1.6,'sawtooth',.22);
-    if(lvl>=3)tone(hz(r+24+tri[[0,1,2,1,0,2,1,2][s%8]]),t,dur*.9,'square',.06);
-    if(lvl>=4&&(s===4||s===12)){noise(t,.12,.3,1800);tone(200,t,.08,'triangle',.2,120)}
-    if(lvl>=5&&[0,6,10,13].includes(s))tone(hz(r+36+tri[(s>>2)%3]),t,dur*2,'triangle',.12);
-    if(lvl>=6&&s%2===0)tone(hz(r+48+tri[(s>>1)%3]),t,dur*.6,'square',.04);
+    const t=nextT,s=sstep%16,bi=Math.floor(sstep/16),bar=bi%4,sec=Math.floor(bi/8)%4,b8=bi%8;
+    const r=ROOTS[bar]+[0,0,3,5][Math.floor(bi/32)%4],tri=TRIADS[bar];
+    const drop=sec>=2,build=sec===1&&b8>=4;
+    if(s%4===0&&!(build&&b8===7&&s>=8))kick(t,drop?1:.85);
+    if(drop&&s===14)kick(t,.6);
+    if(s===4||s===12){snare(t,drop?.5:.35);if(drop){OUT=null;noise(t,.08,.2,3500)}}
+    if(s%2===0)hat(t,false,drop?.07:.045);
+    if(s%4===2)hat(t,true,drop?.1:.06);
+    if(s%2===1&&lvl>=2)hat(t,false,.035);
+    const bf=hz(r-12);
+    if(drop){if(s%2===0||s%4===3)bassNote(s%4===3?bf*2:bf,t,dur*(s%4===3?1:1.7),.34)}
+    else if([0,3,6,10,12,14].includes(s))bassNote(bf,t,dur*1.8,.3);
+    OUT=bus;
+    if(s===0)tri.forEach(x=>tone(hz(r+x+12),t,dur*15,'sawtooth',.05));
+    if(drop&&[2,6,10,14].includes(s))tri.forEach(x=>{tone(hz(r+x+24),t,dur*1.2,'sawtooth',.07);tone(hz(r+x+24)*1.007,t,dur*1.2,'sawtooth',.05)});
+    const rf=RIFF[(bi+(sec===3?1:0))%4][s];
+    if(drop&&rf>=0)leadNote(hz(r+pentNote(rf)+36),t,dur*1.6,.07);
+    else if((build||lvl>=3)&&s%2===0)tone(hz(r+24+tri[[0,1,2,1][(s>>1)%4]]),t,dur*.9,'square',.05);
+    if(lvl>=5&&s%2===1)tone(hz(r+48+tri[(s>>1)%3]),t,dur*.5,'square',.03);
+    OUT=null;
+    if(build&&b8>=6){const q=b8===7?1:2;if(s%q===0){snare(t,.2+.25*(s/16)+(b8-6)*.1)}}
+    if(b8===7&&s===0&&sec===1){tone(180,t,dur*16,'sawtooth',.06,2400);noise(t,dur*16,.08,3000)}
+    if(bar===3&&s>=12&&!build&&s%2===0){tone(260-s*8,t,.1,'triangle',.25,110)}
+    if(b8===0&&s===0&&sec>=2){noise(t,1.2,.35,1500);tone(70,t,.8,'sine',.7,30);OUT=null}
+    OUT=null;
     nextT+=dur;sstep++;
   }
 }
@@ -604,7 +635,7 @@ function drawItems(){
   for(const it of items){
     if(it.dead)continue;
     const sx=it.x-dist;
-    if(sx>W/Z+60||sx+(it.w||0)<-PXS/Z-60)continue;
+    const ex=it.k==='loop'?220:0;if(sx>W/Z+60+ex||sx+(it.w||0)<-PXS/Z-60-ex)continue;
     if(it.k==='pick'){orb(sx,G-it.y+Math.sin(now/200+it.x)*3,it);continue}
     if(it.k==='power'){
       const T_=PT[it.type],y=G-it.y+Math.sin(now/180+it.x)*5,pulse=1+.08*Math.sin(now/120);
